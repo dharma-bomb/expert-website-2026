@@ -1,0 +1,4 @@
+To LOOK at the website on this computer:
+  unzip the folder, then double-click  index.html  (or view-website/index.html).
+
+To put the website ONLINE: follow ADMIN-AND-SHEET-GUIDE.md.

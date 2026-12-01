@@ -1,0 +1,56 @@
+{
+  "eyebrow": "Industries we serve",
+  "title": "Built for every industry.",
+  "highlight": "every",
+  "intro": "Merchandise and gifting programmes shaped around how each sector works.",
+  "items": [
+    {
+      "id": "it",
+      "name": "IT & Technology",
+      "line": "Welcome kits, hoodies and tech accessories for fast-growing teams.",
+      "image": "/assets/industries/it-technology.webp"
+    },
+    {
+      "id": "automotive",
+      "name": "Automotive",
+      "line": "Dealer, launch and service-team merchandise with showroom polish.",
+      "image": "/assets/industries/automotive.webp"
+    },
+    {
+      "id": "manufacturing",
+      "name": "Manufacturing",
+      "line": "Durable uniforms and recognition for plant and shop-floor teams.",
+      "image": "/assets/industries/manufacturing.webp"
+    },
+    {
+      "id": "infrastructure",
+      "name": "Infrastructure",
+      "line": "Site apparel, safety-day kits and milestone awards.",
+      "image": "/assets/industries/infrastructure.webp"
+    },
+    {
+      "id": "healthcare",
+      "name": "Healthcare",
+      "line": "Considered gifting and staff apparel for care teams.",
+      "image": "/assets/industries/healthcare.webp"
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "line": "Convocation, event and campus merchandise.",
+      "image": "/assets/industries/education.webp"
+    },
+    {
+      "id": "fmcg",
+      "name": "FMCG",
+      "line": "High-volume promotional products for trade and consumer campaigns.",
+      "image": "/assets/industries/fmcg.webp"
+    },
+    {
+      "id": "corporate",
+      "name": "Corporate",
+      "line": "Leadership gifting, events and brand-consistent essentials.",
+      "image": "/assets/industries/corporate.webp"
+    }
+  ]
+}

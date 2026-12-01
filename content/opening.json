@@ -1,0 +1,32 @@
+{
+  "introEyebrow": "Expert Corporate Solutions · Chennai",
+  "introTitle": "We create brand experiences.",
+  "introHighlight": "experiences.",
+  "captions": {
+    "kit": {
+      "kicker": "Curated · Branded · Packed",
+      "title": "Every great kit starts here.",
+      "text": "The right products, finished with your logo and packed to impress."
+    },
+    "products": {
+      "kicker": "Branded merchandise",
+      "title": "Products people keep.",
+      "text": "Apparel, caps and drinkware — chosen for quality, branded to last."
+    },
+    "polo": {
+      "kicker": "Uniforms & apparel",
+      "title": "Worn with pride.",
+      "text": "Polos and team wear in your colours, embroidered or printed."
+    },
+    "cap": {
+      "kicker": "Caps & headwear",
+      "title": "Your brand, up close.",
+      "text": "Fine embroidery on caps that people actually choose to wear."
+    },
+    "phones": {
+      "kicker": "Lifestyle & tech gifts",
+      "title": "Gifts people use every day.",
+      "text": "From headphones to bottles — merchandise that keeps your brand close."
+    }
+  }
+}

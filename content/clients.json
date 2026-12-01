@@ -1,0 +1,62 @@
+{
+  "title": "In good company.",
+  "highlight": "",
+  "intro": "We have helped teams and brands create moments of connection across industries.",
+  "logos": [
+    {
+      "id": "samsung",
+      "name": "Samsung",
+      "logo": "/assets/clients/samsung.svg"
+    },
+    {
+      "id": "hundai",
+      "name": "Hyundai",
+      "logo": "/assets/clients/hundai.svg"
+    },
+    {
+      "id": "kia",
+      "name": "Kia",
+      "logo": "/assets/clients/kia.svg"
+    },
+    {
+      "id": "daimler",
+      "name": "Daimler",
+      "logo": "/assets/clients/daimler.svg"
+    },
+    {
+      "id": "renault-nissan",
+      "name": "Renault Nissan",
+      "logo": "/assets/clients/renault-nissan.svg"
+    },
+    {
+      "id": "yamaha",
+      "name": "Yamaha",
+      "logo": "/assets/clients/yamaha.svg"
+    },
+    {
+      "id": "lt",
+      "name": "Larsen & Toubro",
+      "logo": "/assets/clients/lt.svg"
+    },
+    {
+      "id": "hyundai",
+      "name": "Hyundai AutoEver",
+      "logo": "/assets/clients/hyundai.svg"
+    },
+    {
+      "id": "eurogrip",
+      "name": "TVS Eurogrip",
+      "logo": "/assets/clients/eurogrip.svg"
+    },
+    {
+      "id": "star-health",
+      "name": "Star Health Insurance",
+      "logo": "/assets/clients/star-health.svg"
+    },
+    {
+      "id": "cauvery",
+      "name": "Kauvery Hospital",
+      "logo": "/assets/clients/cauvery.svg"
+    }
+  ]
+}

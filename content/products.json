@@ -1,0 +1,64 @@
+{
+  "eyebrow": "What we do",
+  "title": "Ideas into\nexperiences.",
+  "highlight": "experiences",
+  "intro": "From welcome kits to awards — every product chosen for quality, and finished with your brand.",
+  "items": [
+    {
+      "id": "welcomekit",
+      "name": "New Joinee Kits",
+      "description": "A first-day experience that says “you belong here”.",
+      "solution": "welcome-kits",
+      "image": "/assets/products/welcomekit.webp"
+    },
+    {
+      "id": "giftbox",
+      "name": "Gift Boxes",
+      "description": "Curated contents and premium packaging for a memorable unboxing.",
+      "solution": "corporate-gifting",
+      "image": "/assets/products/giftbox.webp"
+    },
+    {
+      "id": "backpack",
+      "name": "Backpacks",
+      "description": "Laptop and travel backpacks that carry your brand into every commute.",
+      "solution": "branded-merchandise",
+      "image": "/assets/products/backpack.webp"
+    },
+    {
+      "id": "bottle",
+      "name": "Water Bottles",
+      "description": "Steel, copper and insulated bottles — a desk-side brand reminder.",
+      "solution": "promotional-products",
+      "image": "/assets/products/bottle.webp"
+    },
+    {
+      "id": "mug",
+      "name": "Mugs",
+      "description": "Steel, ceramic and eco-friendly mugs, printed or sublimated.",
+      "solution": "promotional-products",
+      "image": "/assets/products/mug.webp"
+    },
+    {
+      "id": "notebook",
+      "name": "Notebooks & Diaries",
+      "description": "Premium covers with debossed, printed or engraved branding.",
+      "solution": "corporate-gifting",
+      "image": "/assets/products/notebook.webp"
+    },
+    {
+      "id": "pen",
+      "name": "Pens",
+      "description": "Metal, plastic and eco-friendly pens, branded with precision.",
+      "solution": "promotional-products",
+      "image": "/assets/products/pen.webp"
+    },
+    {
+      "id": "trophy",
+      "name": "Awards & Trophies",
+      "description": "Crystal, metal and wood awards that honour real achievement.",
+      "solution": "awards-recognition",
+      "image": "/assets/products/trophy.webp"
+    }
+  ]
+}

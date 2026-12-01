@@ -1,0 +1,55 @@
+{
+  "eyebrow": "Branding & customization",
+  "title": "Make your brand\nimpossible to miss.",
+  "highlight": "impossible",
+  "items": [
+    {
+      "id": "screen-printing",
+      "name": "Screen Printing",
+      "bestFor": "T-shirts · bags · bulk runs",
+      "description": "Bold, opaque colour laid down layer by layer — ideal for larger quantities.",
+      "blank": "/assets/customization/screen-printing-blank.webp",
+      "branded": "/assets/customization/screen-printing-branded.webp"
+    },
+    {
+      "id": "embroidery",
+      "name": "Embroidery",
+      "bestFor": "Polos · jackets · caps",
+      "description": "Stitched logos with texture and depth that outlast washes.",
+      "blank": "/assets/customization/embroidery-blank.webp",
+      "branded": "/assets/customization/embroidery-branded.webp"
+    },
+    {
+      "id": "dtf-printing",
+      "name": "DTF Printing",
+      "bestFor": "Multi-colour artwork on fabric",
+      "description": "Direct-to-film transfers for detailed, full-colour designs on most fabrics.",
+      "blank": "/assets/customization/dtf-printing-blank.webp",
+      "branded": "/assets/customization/dtf-printing-branded.webp"
+    },
+    {
+      "id": "uv-printing",
+      "name": "UV Printing",
+      "bestFor": "Bottles · tech · hard surfaces",
+      "description": "Instantly cured, crisp prints on metal, plastic, glass and more.",
+      "blank": "/assets/customization/uv-printing-blank.webp",
+      "branded": "/assets/customization/uv-printing-branded.webp"
+    },
+    {
+      "id": "laser-engraving",
+      "name": "Laser Engraving",
+      "bestFor": "Pens · crystal · metal",
+      "description": "Permanent, precise marks etched directly into the material.",
+      "blank": "/assets/customization/laser-engraving-blank.webp",
+      "branded": "/assets/customization/laser-engraving-branded.webp"
+    },
+    {
+      "id": "sublimation",
+      "name": "Sublimation",
+      "bestFor": "Mugs · polyester · all-over",
+      "description": "Edge-to-edge colour fused into the surface — it will not peel or crack.",
+      "blank": "/assets/customization/sublimation-blank.webp",
+      "branded": "/assets/customization/sublimation-branded.webp"
+    }
+  ]
+}

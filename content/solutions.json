@@ -1,0 +1,112 @@
+{
+  "eyebrow": "Our solutions",
+  "title": "Every touchpoint.\nOne brand experience.",
+  "highlight": "One",
+  "intro": "Eight ways we help your brand show up — consistently, wherever people meet it.",
+  "items": [
+    {
+      "id": "corporate-gifting",
+      "title": "Corporate Gifting",
+      "summary": "Thoughtful gifts for clients, partners and teams.",
+      "detail": "From festive hampers to leadership gifts, we curate products that fit the occasion and the relationship — then brand, pack and deliver them with care.",
+      "includes": [
+        "Festive & occasion gifting",
+        "Client and partner gifts",
+        "Curated hampers",
+        "Premium packaging"
+      ],
+      "image": "/assets/solutions/corporate-gifting.webp"
+    },
+    {
+      "id": "branded-merchandise",
+      "title": "Branded Merchandise",
+      "summary": "Everyday products that keep your brand in view.",
+      "detail": "Bags, drinkware, tech accessories and stationery — selected for quality and usefulness so they stay in use long after they are handed over.",
+      "includes": [
+        "Bags & backpacks",
+        "Drinkware",
+        "Desk & tech accessories",
+        "Stationery"
+      ],
+      "image": "/assets/solutions/branded-merchandise.webp"
+    },
+    {
+      "id": "uniforms-apparel",
+      "title": "Uniforms & Apparel",
+      "summary": "Team wear that looks consistent and feels good.",
+      "detail": "T-shirts, polos, jackets and uniforms in the right fabrics and fits, with printing or embroidery matched to your brand colours.",
+      "includes": [
+        "Corporate T-shirts & polos",
+        "Jackets & outerwear",
+        "Staff uniforms",
+        "Size-run planning"
+      ],
+      "image": "/assets/solutions/uniforms-apparel.webp"
+    },
+    {
+      "id": "promotional-products",
+      "title": "Promotional Products",
+      "summary": "Practical giveaways that people actually keep.",
+      "detail": "Cost-effective products for campaigns, trade shows and activations — chosen for impact per rupee and branded to last.",
+      "includes": [
+        "Campaign giveaways",
+        "Trade-show merchandise",
+        "Drinkware & pens",
+        "Bulk customisation"
+      ],
+      "image": "/assets/solutions/promotional-products.webp"
+    },
+    {
+      "id": "welcome-kits",
+      "title": "Employee Welcome Kits",
+      "summary": "Onboarding that starts with a great first impression.",
+      "detail": "Curated kits that welcome new joiners to your culture — designed, assembled and delivered to offices or homes.",
+      "includes": [
+        "Kit curation & design",
+        "Custom packaging",
+        "Personalised notes",
+        "Office or home delivery"
+      ],
+      "image": "/assets/solutions/welcome-kits.webp"
+    },
+    {
+      "id": "event-merchandise",
+      "title": "Event Merchandise",
+      "summary": "Merch for conferences, offsites and launches.",
+      "detail": "Event tees, lanyards, bags and keepsakes delivered on schedule, so every attendee walks away with something on-brand.",
+      "includes": [
+        "Conference kits",
+        "Offsite & team-day merch",
+        "Launch giveaways",
+        "On-schedule delivery"
+      ],
+      "image": "/assets/solutions/event-merchandise.webp"
+    },
+    {
+      "id": "branding-customization",
+      "title": "Branding & Customization",
+      "summary": "The right technique for every surface.",
+      "detail": "Screen printing, embroidery, DTF, UV printing, laser engraving and sublimation — we match the method to the material for a clean, lasting finish.",
+      "includes": [
+        "Method selection",
+        "Artwork preparation",
+        "Sampling & approval",
+        "Quality checks"
+      ],
+      "image": "/assets/solutions/branding-customization.webp"
+    },
+    {
+      "id": "awards-recognition",
+      "title": "Awards & Recognition",
+      "summary": "Recognition that feels as good as it looks.",
+      "detail": "Crystal, metal and wood awards, trophies and plaques — engraved precisely for annual days, milestones and sales achievements.",
+      "includes": [
+        "Crystal awards",
+        "Trophies & plaques",
+        "Laser engraving",
+        "Presentation boxes"
+      ],
+      "image": "/assets/solutions/awards-recognition.webp"
+    }
+  ]
+}

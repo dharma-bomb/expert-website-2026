@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expert Admin</title>
+<style>
+  :root { --ink:#111112; --graphite:#55555b; --mist:#9a9aa2; --line:#e8e8ec; --smoke:#f6f6f7; --orange:#e85222; --peach:#fff1ea; --green:#16794a; --red:#c62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--smoke); font-size:14px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--orange); }
+  header { position: sticky; top:0; z-index: 20; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:24px; padding: 0 24px; height:60px; }
+  .brand { font-weight:800; letter-spacing:-.02em; font-size:20px; } .brand b { color:#6b3fa0 } .brand span { color:var(--orange) }
+  .brand small { font-size:11px; letter-spacing:.2em; color:var(--mist); font-weight:700; margin-left:8px; }
+  nav { display:flex; gap:4px; flex:1; }
+  nav button { border:0; background:none; padding:8px 14px; border-radius:999px; cursor:pointer; color:var(--graphite); font-weight:600; }
+  nav button.on { background:var(--ink); color:#fff; }
+  .who { font-size:12px; color:var(--graphite); text-align:right; line-height:1.3 } .who b { display:block; color:var(--ink); font-size:13px }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 26px; letter-spacing:-.02em; margin: 4px 0 18px; }
+  .muted { color: var(--graphite) } .small { font-size:12px }
+  .cards { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; }
+  .card .k { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mist); font-weight:700 }
+  .card .v { font-size:28px; font-weight:800; margin-top:6px; letter-spacing:-.02em }
+  .grid2 { display:grid; grid-template-columns: 1.3fr 1fr; gap:14px; margin-top:14px }
+  .bar { display:flex; align-items:center; gap:10px; margin:8px 0 } .bar .lbl { width:170px; font-size:13px } .bar .track { flex:1; height:10px; background:var(--smoke); border-radius:9px; overflow:hidden } .bar .fill { height:100%; background:var(--orange); border-radius:9px } .bar .n { width:30px; text-align:right; font-weight:700 }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center }
+  .toolbar input, .toolbar select, .field input, .field select, .field textarea { border:1px solid var(--line); background:#fff; border-radius:12px; padding:9px 12px; outline:none; }
+  .toolbar input:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 3px #e8522222 }
+  .toolbar input[type=search] { min-width: 260px }
+  table { width:100%; border-collapse: collapse; background:#fff; border:1px solid var(--line); border-radius:18px; overflow:hidden }
+  th { text-align:left; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--mist); padding:12px 14px; border-bottom:1px solid var(--line); background:#fff }
+  td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align: top }
+  tr.row { cursor:pointer } tr.row:hover td { background:#fffaf7 }
+  tr:last-child td { border-bottom:0 }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--smoke); white-space:nowrap }
+  .pill.New { background:#e8f0ff; color:#1d4ed8 } .pill.Won { background:#e7f6ee; color:var(--green) } .pill.Lost { background:#f3f3f3; color:#777 }
+  .pill.Negotiation, .pill.Quotation-sent { background:var(--peach); color:#b4400f }
+  .due { color: var(--red); font-weight:700 }
+  .btn { border:0; border-radius:999px; padding:10px 18px; font-weight:700; cursor:pointer; background:var(--orange); color:#fff }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line) } .btn.dark { background:var(--ink) }
+  .btn:disabled { opacity:.5; cursor:default }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(560px, 100%); background:#fff; border-left:1px solid var(--line); box-shadow:-30px 0 60px -40px #0005; z-index:40; overflow:auto; transform: translateX(105%); transition: transform .35s cubic-bezier(.2,.8,.2,1) }
+  .drawer.open { transform: none }
+  .drawer .hd { position:sticky; top:0; background:#fff; padding:20px 24px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; z-index:2 }
+  .drawer .bd { padding: 18px 24px 40px }
+  .x { border:0; background:var(--smoke); width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:18px }
+  .kv { display:grid; grid-template-columns: 120px 1fr; gap:6px 12px; font-size:13px; margin: 4px 0 14px } .kv div:nth-child(odd) { color:var(--mist) }
+  .fields { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 }
+  .field label { display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--graphite); font-weight:700; margin-bottom:6px }
+  .field input, .field select, .field textarea { width:100% }
+  .sec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line) }
+  .sec h3 { font-size:13px; letter-spacing:.14em; text-transform:uppercase; margin:0 0 10px; color:var(--graphite) }
+  .tl { list-style:none; padding:0; margin:10px 0 0 } .tl li { padding: 10px 0 10px 16px; border-left: 2px solid var(--line); margin-left:4px; position:relative }
+  .tl li:before { content:''; position:absolute; left:-6px; top:15px; width:10px; height:10px; border-radius:50%; background:var(--orange) }
+  .tl .t { font-size:11px; color:var(--mist) } .tl .d { white-space: pre-wrap }
+  .files a { display:block; padding:8px 12px; border:1px solid var(--line); border-radius:12px; margin-top:6px; text-decoration:none; color:var(--ink) }
+  .quick a { margin-right: 12px; font-weight:600; font-size:13px }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(120px); background:var(--ink); color:#fff; padding:12px 20px; border-radius:999px; transition: transform .3s; z-index:60; max-width: 90vw }
+  .toast.show { transform:translateX(-50%) } .toast.err { background: var(--red) }
+  .loading { padding: 60px; text-align:center; color: var(--mist) }
+  /* website editor */
+  .wl { display:grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: start }
+  .secs { background:#fff; border:1px solid var(--line); border-radius:18px; padding:8px; position: sticky; top: 76px }
+  .secs button { display:block; width:100%; text-align:left; border:0; background:none; padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:600; color:var(--graphite) }
+  .secs button.on { background:var(--peach); color:var(--ink) }
+  .item { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:12px }
+  .item.hidden { opacity:.55 }
+  .item h4 { margin:0 0 12px; font-size:15px; display:flex; justify-content:space-between; align-items:center; gap:10px }
+  .frow { margin-bottom: 12px } .frow textarea { min-height: 42px; resize: vertical }
+  .frow.changed textarea, .frow.changed input { border-color: var(--orange); background: #fffaf7 }
+  .img { display:flex; gap:12px; align-items:center } .img img { width:96px; height:96px; object-fit:contain; background:var(--smoke); border-radius:12px; border:1px solid var(--line) }
+  .savebar { position: sticky; bottom: 16px; display:flex; justify-content:space-between; align-items:center; gap:12px; background: var(--ink); color:#fff; padding:12px 14px 12px 20px; border-radius: 999px; margin-top: 14px; box-shadow: 0 20px 40px -20px #0008 }
+  .hint { font-size:12px; color:var(--mist); margin-top:4px }
+  .empty { padding: 40px; text-align:center; color: var(--mist); background:#fff; border:1px dashed var(--line); border-radius:18px }
+  @media (max-width: 900px) {
+    .cards { grid-template-columns: 1fr 1fr } .grid2, .wl { grid-template-columns: 1fr } .secs { position: static }
+    header { gap: 10px; padding: 0 12px; overflow-x:auto } .who { display:none }
+    .hide-m { display:none } .toolbar input[type=search] { min-width: 0; flex: 1 }
+    .fields { grid-template-columns: 1fr }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>E</b><span>XPERT</span><small>ADMIN</small></div>
+  <nav id="nav">
+    <button data-v="dash" class="on">Dashboard</button>
+    <button data-v="leads">Leads</button>
+    <button data-v="site" data-admin>Website</button>
+    <button data-v="team" data-admin>Team</button>
+  </nav>
+  <div class="who" id="who"></div>
+</header>
+<main id="view"><div class="loading">Loading…</div></main>
+
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------------------------------------------------------- plumbing */
+const S = { leads: [], team: [], me: null, statuses: [], closed: [], view: 'dash', filter: { q: '', status: 'open', who: 'all' }, content: null, sec: null, edits: {} };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const fmtDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) };
+const fmtTime = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) };
+const nameOf = (email) => (S.team.find((t) => t.email === email) || {}).name || (email ? email : 'Unassigned');
+const isAdmin = () => S.me && S.me.role === 'Admin';
+function api(fn, ...args) {
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler((e) => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
+}
+let toastT;
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', err ? 6000 : 2600) }
+function fail(e) { toast(e.message || String(e), true) }
+function readFile(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, mime: f.type || 'application/octet-stream', data: String(r.result).split(',')[1] }); r.onerror = rej; r.readAsDataURL(f) });
+}
+
+/* ---------------------------------------------------------------- start */
+api('api_bootstrap').then((d) => {
+  Object.assign(S, d);
+  $('#who').innerHTML = `<b>${esc(d.me.name)}</b>${esc(d.me.role)}`;
+  document.querySelectorAll('[data-admin]').forEach((b) => { if (!isAdmin()) b.remove() });
+  if (!isAdmin()) S.filter.who = 'mine';
+  render();
+}).catch((e) => { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>` });
+
+$('#nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (S.view === 'site' && Object.keys(S.edits).length && !confirm('You have unsaved website changes. Leave without saving?')) return;
+  if (S.view === 'site') S.edits = {};
+  S.view = b.dataset.v; document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b)); render();
+});
+function render() { ({ dash: renderDash, leads: renderLeads, site: renderSite, team: renderTeam })[S.view]() }
+
+/* ---------------------------------------------------------------- dashboard */
+function renderDash() {
+  const L = S.leads, today = S.today, month = today.slice(0, 7);
+  const ym = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') };
+  const open = L.filter((l) => !S.closed.includes(l.status));
+  const due = open.filter((l) => l.followUp && l.followUp <= today).sort((a, b) => a.followUp.localeCompare(b.followUp));
+  const newThisMonth = L.filter((l) => ym(l.date) === month).length;
+  const wonMonth = L.filter((l) => l.status === 'Won' && ym(l.updatedAt) === month).reduce((s, l) => s + l.value, 0);
+  const unassigned = open.filter((l) => !l.salesperson).length;
+  const counts = S.statuses.map((s) => [s, L.filter((l) => l.status === s).length]);
+  const max = Math.max(1, ...counts.map((c) => c[1]));
+  $('#view').innerHTML = `
+    <h1>Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${esc(S.me.name.split(' ')[0])}</h1>
+    <div class="cards">
+      <div class="card"><div class="k">New leads this month</div><div class="v">${newThisMonth}</div></div>
+      <div class="card"><div class="k">Open pipeline</div><div class="v">${inr(open.reduce((s, l) => s + l.value, 0))}</div><div class="small muted">${open.length} open leads</div></div>
+      <div class="card"><div class="k">Won this month</div><div class="v">${inr(wonMonth)}</div></div>
+      <div class="card"><div class="k">Follow-ups due</div><div class="v" style="color:${due.length ? 'var(--red)' : 'inherit'}">${due.length}</div><div class="small muted">${unassigned} unassigned</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="k" style="margin-bottom:10px">Follow up today</div>
+        ${due.length ? `<table style="border:0"><tbody>${due.slice(0, 12).map((l) => `<tr class="row" data-id="${esc(l.id)}"><td><b>${esc(l.company || l.name)}</b><div class="small muted">${esc(l.name)} · ${esc(l.phone)}</div></td><td><span class="pill ${esc(l.status.replace(/ /g, '-'))}">${esc(l.status)}</span></td><td class="due small">${l.followUp < today ? 'Overdue · ' : ''}${fmtDate(l.followUp)}</td></tr>`).join('')}</tbody></table>`
+          : '<div class="muted small" style="padding:20px 0">Nothing due. 🎉</div>'}
+      </div>
+      <div class="card"><div class="k" style="margin-bottom:10px">Leads by status</div>
+        ${counts.map(([s, n]) => `<div class="bar"><div class="lbl">${esc(s)}</div><div class="track"><div class="fill" style="width:${n / max * 100}%"></div></div><div class="n">${n}</div></div>`).join('')}
+      </div>
+    </div>`;
+  $('#view').querySelectorAll('tr.row').forEach((r) => r.onclick = () => openLead(r.dataset.id));
+}
+
+/* ---------------------------------------------------------------- leads list */
+function filtered() {
+  const f = S.filter, q = f.q.toLowerCase();
+  return S.leads.filter((l) => {
+    if (f.status === 'open' && S.closed.includes(l.status)) return false;
+    if (f.status !== 'open' && f.status !== 'all' && l.status !== f.status) return false;
+    if (f.who === 'mine' && l.salesperson !== S.me.email) return false;
+    if (f.who === 'none' && l.salesperson) return false;
+    if (f.who !== 'all' && f.who !== 'mine' && f.who !== 'none' && l.salesperson !== f.who) return false;
+    return !q || [l.id, l.name, l.company, l.email, l.phone, l.needs, l.message].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+function renderLeads() {
+  const f = S.filter;
+  $('#view').innerHTML = `
+    <h1>Leads</h1>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search name, company, phone, email…" value="${esc(f.q)}">
+      <select id="fs"><option value="open">All open</option><option value="all">All (incl. won/lost)</option>${S.statuses.map((s) => `<option>${esc(s)}</option>`).join('')}</select>
+      <select id="fw"><option value="all">Everyone</option><option value="mine">My leads</option><option value="none">Unassigned</option>${isAdmin() ? S.team.map((t) => `<option value="${esc(t.email)}">${esc(t.name)}</option>`).join('') : ''}</select>
+      <span class="muted small" id="cnt"></span>
+      <span style="flex:1"></span>
+      <button class="btn ghost" id="exp">Export CSV</button>
+    </div>
+    <div id="tbl"></div>`;
+  $('#fs').value = f.status; $('#fw').value = f.who;
+  $('#q').oninput = (e) => { f.q = e.target.value; drawTable() };
+  $('#fs').onchange = (e) => { f.status = e.target.value; drawTable() };
+  $('#fw').onchange = (e) => { f.who = e.target.value; drawTable() };
+  $('#exp').onclick = exportCsv;
+  drawTable();
+}
+function drawTable() {
+  const rows = filtered(), today = S.today;
+  $('#cnt').textContent = rows.length + ' lead' + (rows.length === 1 ? '' : 's');
+  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Received</th><th>Customer</th><th class="hide-m">Needs</th><th class="hide-m">Budget · Qty</th><th>Status</th><th class="hide-m">Value</th><th class="hide-m">Salesperson</th><th>Follow-up</th></tr></thead><tbody>
+    ${rows.map((l) => `<tr class="row" data-id="${esc(l.id)}">
+      <td class="small">${fmtDate(l.date)}<div class="muted">${esc(l.id)}</div></td>
+      <td><b>${esc(l.company || '—')}</b><div class="small muted">${esc(l.name)} · ${esc(l.phone)}</div></td>
+      <td class="hide-m small">${esc(l.needs || '—')}</td>
+      <td class="hide-m small">${esc(l.budget)}<div class="muted">${esc(l.quantity)}</div></td>
+      <td><span class="pill ${esc(l.status.replace(/ /g, '-'))}">${esc(l.status)}</span></td>
+      <td class="hide-m">${l.value ? inr(l.value) : '<span class="muted">—</span>'}</td>
+      <td class="hide-m small">${esc(nameOf(l.salesperson))}</td>
+      <td class="small ${l.followUp && l.followUp <= today && !S.closed.includes(l.status) ? 'due' : ''}">${l.followUp ? fmtDate(l.followUp) : '<span class="muted">—</span>'}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">No leads match these filters.</div>';
+  $('#tbl').querySelectorAll('tr.row').forEach((r) => r.onclick = () => openLead(r.dataset.id));
+}
+function exportCsv() {
+  const cols = ['id', 'date', 'company', 'name', 'email', 'phone', 'needs', 'budget', 'quantity', 'message', 'status', 'value', 'salesperson', 'followUp', 'lastNote'];
+  const csv = [cols.join(',')].concat(filtered().map((l) => cols.map((c) => '"' + String(c === 'salesperson' ? nameOf(l[c]) : l[c] == null ? '' : l[c]).replace(/"/g, '""') + '"').join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'expert-leads-' + S.today + '.csv'; a.click();
+}
+
+/* ---------------------------------------------------------------- lead drawer */
+function openLead(id) {
+  const l = S.leads.find((x) => x.id === id); if (!l) return;
+  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  const wa = String(l.phone).replace(/[^\d]/g, ''); const waNum = wa.length === 10 ? '91' + wa : wa;
+  const canAssign = isAdmin();
+  d.innerHTML = `
+    <div class="hd"><div><div class="small muted">${esc(l.id)} · received ${fmtTime(l.date)}</div><h2 style="margin:4px 0 0;font-size:22px">${esc(l.company || l.name)}</h2></div><button class="x" id="close" aria-label="Close">×</button></div>
+    <div class="bd">
+      <div class="quick"><a href="tel:${esc(l.phone)}">Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Your enquiry with Expert Corporate Solutions')}">Email</a></div>
+      <div class="kv" style="margin-top:14px">
+        <div>Contact</div><div><b>${esc(l.name)}</b></div>
+        <div>Phone</div><div>${esc(l.phone)}</div>
+        <div>Email</div><div>${esc(l.email)}</div>
+        <div>Needs</div><div>${esc(l.needs || '—')}</div>
+        <div>Budget / unit</div><div>${esc(l.budget || '—')}</div>
+        <div>Quantity</div><div>${esc(l.quantity || '—')}</div>
+        <div>Message</div><div style="white-space:pre-wrap">${esc(l.message || '—')}</div>
+      </div>
+      <div class="sec"><h3>Follow-up</h3>
+        <div class="fields">
+          <div class="field"><label>Status</label><select id="f-status">${S.statuses.map((s) => `<option ${s === l.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+          <div class="field"><label>Lead value (₹)</label><input id="f-value" type="number" min="0" step="100" value="${l.value || ''}" placeholder="e.g. 150000"></div>
+          <div class="field"><label>Salesperson</label><select id="f-sp">
+            <option value="">Unassigned</option>
+            ${S.team.filter((t) => canAssign || t.email === S.me.email || t.email === l.salesperson).map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+          </select></div>
+          <div class="field"><label>Next follow-up</label><input id="f-fu" type="date" value="${esc(l.followUp)}"></div>
+        </div>
+        <button class="btn" id="save">Save</button> <span class="small muted">${l.updatedBy ? 'Last updated by ' + esc(l.updatedBy) + ' · ' + fmtTime(l.updatedAt) : ''}</span>
+      </div>
+      <div class="sec"><h3>Artwork from the customer</h3>
+        <div class="files" id="files">${l.artwork.length ? l.artwork.map((a) => `<a href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('') : '<div class="small muted">No files yet.</div>'}</div>
+        <label class="btn ghost" style="display:inline-block;margin-top:10px">Upload files<input type="file" id="up" multiple hidden></label>
+        <div class="hint">Logos, artwork or reference images — up to ${S.maxUploadMb} MB each. Saved to Google Drive.</div>
+      </div>
+      <div class="sec"><h3>Notes & history</h3>
+        <div class="field"><textarea id="note" rows="3" placeholder="e.g. Called — wants samples by Friday, shared 3 options on WhatsApp"></textarea></div>
+        <button class="btn dark" id="addnote" style="margin-top:8px">Add note</button>
+        <ul class="tl" id="tl"><li><div class="t">Loading history…</div></li></ul>
+      </div>
+    </div>`;
+  $('#close').onclick = closeLead;
+  $('#save').onclick = async (e) => {
+    const b = e.target; b.disabled = true;
+    try {
+      const upd = await api('api_updateLead', l.id, { status: $('#f-status').value, value: Number($('#f-value').value || 0), salesperson: $('#f-sp').value, followUp: $('#f-fu').value });
+      replace(upd); toast('Saved'); openLead(l.id); if (S.view !== 'site') render();
+    } catch (err) { fail(err); b.disabled = false }
+  };
+  $('#addnote').onclick = async (e) => {
+    const t = $('#note').value.trim(); if (!t) return;
+    e.target.disabled = true;
+    try { const r = await api('api_addNote', l.id, t); replace(r.lead); $('#note').value = ''; drawTimeline(r.activity); toast('Note added') } catch (err) { fail(err) }
+    e.target.disabled = false;
+  };
+  $('#up').onchange = async (e) => {
+    const files = [...e.target.files]; if (!files.length) return;
+    for (const f of files) {
+      if (f.size > S.maxUploadMb * 1048576) { fail(new Error(f.name + ' is larger than ' + S.maxUploadMb + ' MB')); continue }
+      toast('Uploading ' + f.name + '…');
+      try { const r = await api('api_uploadArtwork', l.id, await readFile(f)); replace(r.lead); drawTimeline(r.activity) } catch (err) { fail(err) }
+    }
+    const cur = S.leads.find((x) => x.id === l.id);
+    $('#files').innerHTML = cur.artwork.map((a) => `<a href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join('');
+    toast('Upload finished');
+  };
+  api('api_activity', l.id).then(drawTimeline).catch(fail);
+}
+function drawTimeline(items) {
+  const tl = $('#tl'); if (!tl) return;
+  tl.innerHTML = items.length ? items.map((a) => `<li><div class="t">${fmtTime(a.time)} · ${esc(a.by)} · ${esc(a.type)}</div><div class="d">${esc(a.details)}</div></li>`).join('') : '<li><div class="t">No history yet.</div></li>';
+}
+function replace(lead) { const i = S.leads.findIndex((x) => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead) }
+function closeLead() { const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLead() });
+
+/* ---------------------------------------------------------------- website editor */
+const IMG_FIELDS = /\.(image|logo|blank|branded)$/;
+const LISTS = { products: 'items', solutions: 'items', branding: 'items', industries: 'items', clients: 'logos', why: 'items', process: 'steps' };
+const NEW_FIELDS = {
+  products: [['name', 'Product name'], ['description', 'Short description'], ['image', 'Image'], ['solution', '"Explore" opens solution (e.g. corporate-gifting)']],
+  solutions: [['title', 'Title'], ['summary', 'Card summary'], ['detail', 'Detail text'], ['includes', '"Includes" list (one per line)'], ['image', 'Image']],
+  branding: [['name', 'Method name'], ['bestFor', 'Best for'], ['description', 'Description'], ['blank', 'Image BEFORE'], ['branded', 'Image AFTER']],
+  industries: [['name', 'Industry name'], ['line', 'Short line'], ['image', 'Image']],
+  clients: [['name', 'Company name'], ['logo', 'Logo']],
+  why: [['title', 'Title'], ['text', 'Text'], ['icon', 'Icon (curation, quality, branding, execution or endToEnd)']],
+  process: [['title', 'Step title'], ['text', 'Step text'], ['icon', 'Icon (phone, clipboard, grid, stamp, box or truck)']],
+};
+function imgSrc(v) {
+  if (!v) return '';
+  const m = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/); if (m) return 'https://lh3.googleusercontent.com/d/' + m[1] + '=w400';
+  if (/^https?:/.test(v)) return v;
+  return S.siteUrl.replace(/\/$/, '') + '/' + v.replace(/^\/+/, '');
+}
+async function renderSite() {
+  if (!S.content) {
+    $('#view').innerHTML = '<div class="loading">Loading website content…</div>';
+    try { S.content = await api('api_content') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
+  }
+  const secs = [...new Set(S.content.map((r) => r.section))];
+  if (!S.sec || !secs.includes(S.sec)) S.sec = secs[0];
+  $('#view').innerHTML = `
+    <h1>Website</h1>
+    <p class="muted" style="margin-top:-8px">Edit any text, then <b>Save changes</b>. The website updates about a minute later. Image previews appear once the new website is live.</p>
+    <div class="wl"><div class="secs" id="secs">${secs.map((s) => `<button class="${s === S.sec ? 'on' : ''}">${esc(s)}</button>`).join('')}</div><div id="sedit"></div></div>`;
+  $('#secs').querySelectorAll('button').forEach((b) => b.onclick = () => { S.sec = b.textContent; renderSite() });
+  drawSection();
+}
+function groupsOf(sec) {
+  const rows = S.content.filter((r) => r.section === sec), groups = [];
+  rows.forEach((r) => {
+    const p = r.key.split('.'), gk = p.length === 4 ? p.slice(0, 3).join('.') : p[0] + '.__head';
+    let g = groups.find((x) => x.key === gk);
+    if (!g) { g = { key: gk, title: p.length === 4 ? (r.label.split(' › ')[0] || p[2]) : 'Heading & intro', list: p.length === 4 && LISTS[p[0]] === p[1], rows: [] }; groups.push(g) }
+    g.rows.push(r);
+  });
+  return groups;
+}
+function val(r) { return S.edits[r.key] !== undefined ? S.edits[r.key] : r.value }
+const shown = (r) => r.value || r.current || ''   // what the website shows now
+function drawSection() {
+  const groups = groupsOf(S.sec), secKey = (S.content.find((r) => r.section === S.sec) || {}).key.split('.')[0];
+  $('#sedit').innerHTML = groups.map((g) => {
+    const hiddenKey = g.key + '.hidden', hidden = /^(yes|true|1)$/i.test(S.edits[hiddenKey] !== undefined ? S.edits[hiddenKey] : ((S.content.find((r) => r.key === hiddenKey) || {}).value || ''));
+    return `<div class="item ${hidden ? 'hidden' : ''}"><h4><span>${esc(g.title)}</span>${g.list ? `<label class="small muted"><input type="checkbox" data-hide="${esc(hiddenKey)}" ${hidden ? 'checked' : ''}> Hide on website</label>` : ''}</h4>
+      ${g.rows.filter((r) => !/\.hidden$/.test(r.key)).map((r) => fieldHtml(r)).join('')}</div>`;
+  }).join('') + (LISTS[secKey] ? `<button class="btn ghost" id="additem">+ Add new ${esc(S.sec.replace(/s$/, '').toLowerCase())}</button>` : '') +
+    `<div class="savebar" id="savebar" style="display:${Object.keys(S.edits).length ? 'flex' : 'none'}"><span id="nchg"></span><span><button class="btn ghost" id="discard">Discard</button> <button class="btn" id="savec">Save changes</button></span></div>`;
+  wireSection(secKey);
+}
+function fieldHtml(r) {
+  const label = r.label.includes(' › ') ? r.label.split(' › ').slice(1).join(' › ') : r.label;
+  const v = val(r), ch = S.edits[r.key] !== undefined;
+  if (IMG_FIELDS.test(r.key)) {
+    const src = imgSrc(v || r.current);
+    return `<div class="frow ${ch ? 'changed' : ''}"><div class="field"><label>${esc(label)}</label></div><div class="img">${src ? `<img src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : ''}
+      <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload new image<input type="file" accept="image/*" data-img="${esc(r.key)}" hidden></label>
+      <div class="field" style="margin-top:8px"><input data-k="${esc(r.key)}" value="${esc(v)}" placeholder="or paste an image link"></div>
+      <div class="hint">Now: ${esc(r.current || '—')}</div></div></div></div>`;
+  }
+  const long = (r.current || '').length > 70 || /\n/.test(r.current || '');
+  return `<div class="frow ${ch ? 'changed' : ''}"><div class="field"><label>${esc(label)}</label>
+    <textarea data-k="${esc(r.key)}" data-t="1" rows="${long ? 3 : 1}">${esc(S.edits[r.key] !== undefined ? S.edits[r.key] : shown(r))}</textarea></div></div>`;
+}
+function markDirty() { const n = Object.keys(S.edits).length; $('#savebar').style.display = n ? 'flex' : 'none'; $('#nchg').textContent = n + ' unsaved change' + (n === 1 ? '' : 's') }
+function wireSection(secKey) {
+  const ed = $('#sedit');
+  ed.querySelectorAll('[data-k]').forEach((el) => el.oninput = () => {
+    const r = S.content.find((x) => x.key === el.dataset.k);
+    const base = el.dataset.t ? (r ? shown(r) : '') : (r ? r.value : '');
+    if (el.value === base) delete S.edits[el.dataset.k];
+    // text boxes: back to the original text = no override; anything else = the new text
+    else S.edits[el.dataset.k] = el.dataset.t && r && el.value === r.current ? '' : el.value;
+    el.closest('.frow').classList.toggle('changed', S.edits[el.dataset.k] !== undefined); markDirty();
+  });
+  ed.querySelectorAll('[data-hide]').forEach((el) => el.onchange = () => { S.edits[el.dataset.hide] = el.checked ? 'yes' : ''; drawSection() });
+  ed.querySelectorAll('[data-img]').forEach((el) => el.onchange = async () => {
+    const f = el.files[0]; if (!f) return;
+    if (f.size > S.maxUploadMb * 1048576) return fail(new Error('Image is larger than ' + S.maxUploadMb + ' MB'));
+    toast('Uploading image…');
+    try { const r = await api('api_uploadImage', await readFile(f)); S.edits[el.dataset.img] = r.url; toast('Image uploaded — click Save changes'); drawSection() } catch (e) { fail(e) }
+  });
+  $('#discard').onclick = () => { S.edits = {}; drawSection() };
+  $('#savec').onclick = saveContent;
+  const add = $('#additem'); if (add) add.onclick = () => addItem(secKey);
+  markDirty();
+}
+async function saveContent() {
+  const b = $('#savec'); b.disabled = true;
+  const changes = Object.entries(S.edits).map(([key, value]) => { const r = S.content.find((x) => x.key === key); return { key, value, section: r ? r.section : S.sec, label: r ? r.label : key.split('.').slice(2).join(' › ') } });
+  try {
+    await api('api_saveContent', changes);
+    changes.forEach((c) => { const r = S.content.find((x) => x.key === c.key); if (r) r.value = c.value; else S.content.push({ section: c.section, label: c.label, key: c.key, current: '', value: c.value }) });
+    S.edits = {}; toast('Saved — the website updates in about a minute'); drawSection();
+  } catch (e) { fail(e); b.disabled = false }
+}
+function addItem(secKey) {
+  const fields = NEW_FIELDS[secKey]; if (!fields) return;
+  const first = prompt('Name of the new item (you can fill in the rest next):'); if (!first) return;
+  let id = first.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'item';
+  const list = LISTS[secKey]; while (S.content.some((r) => r.key.startsWith(`${secKey}.${list}.${id}.`))) id += '-2';
+  fields.forEach(([f, lbl], i) => {
+    const key = `${secKey}.${list}.${id}.${f}`;
+    S.content.push({ section: S.sec, label: `${first} › ${lbl}`, key, current: '', value: '' });
+    if (i === 0) S.edits[key] = first;
+  });
+  drawSection(); toast('Fill in the new item, then Save changes');
+  setTimeout(() => { const items = $('#sedit').querySelectorAll('.item'); items[items.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 50);
+}
+
+/* ---------------------------------------------------------------- team */
+async function renderTeam() {
+  $('#view').innerHTML = '<div class="loading">Loading team…</div>';
+  let rows; try { rows = await api('api_team') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
+  const draw = () => {
+    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px">People who can sign in with their company Google account. <b>Sales</b> see their own and unassigned leads. <b>Admins</b> see everything, assign leads and edit the website.</p>
+    <table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th></th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td><div class="field"><input data-i="${i}" data-f="email" value="${esc(r.email)}" placeholder="name@expertcorporatesolutions.com"></div></td>
+      <td><div class="field"><input data-i="${i}" data-f="name" value="${esc(r.name)}"></div></td>
+      <td><div class="field"><select data-i="${i}" data-f="role"><option ${r.role === 'Sales' ? 'selected' : ''}>Sales</option><option ${r.role === 'Admin' ? 'selected' : ''}>Admin</option></select></div></td>
+      <td><input type="checkbox" data-i="${i}" data-f="active" ${r.active ? 'checked' : ''}></td>
+      <td><button class="x" data-del="${i}" title="Remove">×</button></td></tr>`).join('')}
+    </tbody></table>
+    <div style="margin-top:14px;display:flex;gap:10px"><button class="btn ghost" id="addp">+ Add person</button><button class="btn" id="savet">Save team</button></div>`;
+    $('#view').querySelectorAll('[data-f]').forEach((el) => el.oninput = el.onchange = () => { rows[el.dataset.i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value });
+    $('#view').querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { rows.splice(+el.dataset.del, 1); draw() });
+    $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Sales', active: true }); draw() };
+    $('#savet').onclick = async (e) => {
+      e.target.disabled = true;
+      try { rows = await api('api_saveTeam', rows); S.team = rows.filter((r) => r.active); toast('Team saved'); draw() } catch (err) { fail(err); e.target.disabled = false }
+    };
+  };
+  draw();
+}
+</script>
+</body>
+</html>

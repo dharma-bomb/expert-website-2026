@@ -1,0 +1,43 @@
+{
+  "title": "How we work —\nfrom your call\nto your doorstep.",
+  "highlight": "doorstep",
+  "intro": "One simple journey. You tell us what you need — we handle the planning, sourcing, branding, packing and delivery.",
+  "steps": [
+    {
+      "id": "step-01",
+      "title": "You call",
+      "text": "Share your occasion, quantity, budget and timeline.",
+      "icon": "phone"
+    },
+    {
+      "id": "step-02",
+      "title": "We plan",
+      "text": "We map out the gifting idea, branding and delivery schedule.",
+      "icon": "clipboard"
+    },
+    {
+      "id": "step-03",
+      "title": "We arrange the best options",
+      "text": "Curated product choices that match your request and budget.",
+      "icon": "grid"
+    },
+    {
+      "id": "step-04",
+      "title": "We brand it",
+      "text": "Your logo applied with the right technique for each product.",
+      "icon": "stamp"
+    },
+    {
+      "id": "step-05",
+      "title": "We pack it",
+      "text": "Quality-checked and packed with care, ready to impress.",
+      "icon": "box"
+    },
+    {
+      "id": "step-06",
+      "title": "We deliver at your doorstep",
+      "text": "Delivered on time — to your office or each recipient.",
+      "icon": "truck"
+    }
+  ]
+}

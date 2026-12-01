@@ -1,0 +1,38 @@
+{
+  "eyebrow": "Why Expert",
+  "title": "Details make\nthe difference.",
+  "highlight": "difference",
+  "intro": "The quality of a branded product is decided in the small things — and those are the things we care about most.",
+  "items": [
+    {
+      "id": "curation",
+      "title": "Thoughtful Curation",
+      "text": "We start with your audience and occasion, then choose products that genuinely fit — not just what is in stock.",
+      "icon": "curation"
+    },
+    {
+      "id": "quality",
+      "title": "Quality & Finishing",
+      "text": "Materials, stitching, print registration and packaging are checked so the finished piece reflects your brand well.",
+      "icon": "quality"
+    },
+    {
+      "id": "branding",
+      "title": "Custom Branding Expertise",
+      "text": "Six branding techniques under one roof, matched to each surface for a clean and lasting result.",
+      "icon": "branding"
+    },
+    {
+      "id": "execution",
+      "title": "Professional Execution",
+      "text": "Clear timelines, sample approvals and dependable delivery — the part that makes everything else work.",
+      "icon": "execution"
+    },
+    {
+      "id": "endToEnd",
+      "title": "End-to-End Solutions",
+      "text": "Sourcing, customisation, kitting, packing and dispatch, managed as one accountable service.",
+      "icon": "endToEnd"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+tools/.tmp
+*.log
+dist-preview
+view-website
