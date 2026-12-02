@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ClipboardList, Menu, X } from 'lucide-react'
-import { nav, site } from '../../config/site'
+import { ChevronDown, ClipboardList, Menu, X } from 'lucide-react'
+import { nav, site, type NavItem } from '../../config/site'
 import { Button, Logo } from '../ui'
 import { useScroll } from '../../lib/motion'
 import { currentPath, homeHref, isHome } from '../../lib/route'
@@ -61,7 +61,7 @@ export function Navbar() {
             <Logo className="h-7 sm:h-8" />
           </a>
           <ul className="hidden items-center gap-1 lg:flex">
-            {nav.map((n) => (
+            {nav.map((n) => n.children ? <Dropdown key={n.href} item={n} active={active === n.href} /> : (
               <li key={n.href}>
                 <a href={homeHref(n.href)} onClick={(e) => { e.preventDefault(); go(n.href) }} aria-current={active === n.href ? 'true' : undefined}
                   className={`relative rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${active === n.href ? 'text-ink' : 'text-graphite hover:text-ink'}`}>
@@ -94,6 +94,13 @@ export function Navbar() {
                   <a href={homeHref(n.href)} onClick={(e) => { e.preventDefault(); go(n.href) }} className="flex items-baseline gap-4 border-b border-line py-4 font-display text-3xl font-extrabold tracking-tight">
                     <span className="text-xs font-semibold text-orange">0{i + 1}</span>{n.label}
                   </a>
+                  {n.children && (
+                    <ul className="flex flex-wrap gap-2 pb-4 pt-1">
+                      {n.children.slice(1).map((c) => (
+                        <li key={c.href}><a href={c.href} className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-medium">{c.label}</a></li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
@@ -102,5 +109,31 @@ export function Navbar() {
         )}
       </AnimatePresence>
     </>
+  )
+}
+
+/** Desktop dropdown: opens on hover, click or keyboard; closes on Escape or leaving. */
+function Dropdown({ item, active }: { item: NavItem; active: boolean }) {
+  const [open, setOpen] = useState(false)
+  const id = `menu-${item.label.toLowerCase().replace(/\W+/g, '-')}`
+  return (
+    <li className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
+      onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false) }}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}
+        className={`relative inline-flex items-center gap-1 rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${active ? 'text-ink' : 'text-graphite hover:text-ink'}`}>
+        {item.label}<ChevronDown className={`size-4 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden />
+        {active && <span className="absolute inset-x-4 -bottom-0.5 h-0.5 rounded bg-orange" />}
+      </button>
+      <div id={id} className={`absolute left-1/2 top-full -translate-x-1/2 pt-3 transition-all duration-200 ${open ? 'visible opacity-100' : 'invisible -translate-y-1 opacity-0'}`}>
+        <ul className="min-w-56 rounded-2xl border border-line bg-white p-2 shadow-[0_24px_60px_-30px_rgba(17,17,18,0.35)]">
+          {item.children!.map((c, i) => (
+            <li key={c.href}>
+              <a href={c.href} className={`block rounded-xl px-4 py-2.5 text-[14px] transition-colors hover:bg-smoke hover:text-orange ${i === 0 ? 'font-semibold text-ink' : 'text-graphite'}`}>{c.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </li>
   )
 }

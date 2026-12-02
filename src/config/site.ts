@@ -6,6 +6,7 @@
  * Never put secrets here — this file ships to the browser.
  */
 import { content } from '../content/content'
+import { categories } from '../catalog/catalog'
 
 const c = content.company
 
@@ -34,12 +35,19 @@ export const site = {
 
 }
 
-export const nav = [
+export type NavItem = { label: string; href: string; children?: { label: string; href: string }[] }
+
+export const nav: NavItem[] = [
   { label: 'Home', href: '#home' },
   { label: 'About', href: '#about' },
   { label: 'Solutions', href: '#solutions' },
-  { label: 'Catalogue', href: '/products/' },
+  {
+    label: 'Products', href: '/products/',
+    children: [
+      { label: 'All products', href: '/products/' },
+      ...categories.map((c) => ({ label: c.name, href: `/products/?category=${c.slug}` })),
+    ],
+  },
   { label: 'How we work', href: '#how-we-work' },
-  { label: 'Industries', href: '#industries' },
   { label: 'Contact', href: '#contact' },
 ]
