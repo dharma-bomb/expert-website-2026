@@ -6,3 +6,4 @@ tools/.tmp
 *.log
 dist-preview
 view-website
+dist-ssr
