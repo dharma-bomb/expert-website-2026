@@ -3,6 +3,7 @@
  * (and later by the MCP server). Unknown values stay null and show as "on request".
  */
 import raw from '../../content/catalog.json'
+import rawCollections from '../../content/collections.json'
 
 export type PriceTier = { min_qty: number | null; max_qty: number | null; unit_price_inr: number | null; lead_time_days: number | null }
 export type Product = {
@@ -10,6 +11,8 @@ export type Product = {
   slug: string
   name: string
   category: string | null
+  /** Gift collections this product appears in (slugs from content/collections.json). */
+  collections: string[]
   tag: string | null
   summary: string
   description: string
@@ -32,6 +35,9 @@ export const slugify = (s: string) => s.toLowerCase().replace(/&/g, 'and').repla
 export const categories = [...new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c)))]
   .map((name) => ({ name, slug: slugify(name) }))
 
+/** Gift collections shown under "Products" in the header. */
+export const collections = rawCollections as { slug: string; name: string; blurb: string }[]
+
 export const occasions = [...new Set(products.flatMap((p) => p.occasions))].map((name) => ({ name, slug: slugify(name) }))
 
 export const findProduct = (key: string) => {
@@ -52,8 +58,9 @@ export const priceLabel = (p: Product) => {
 }
 export const moqLabel = (p: Product) => (p.moq == null ? 'MOQ on request' : `MOQ ${p.moq} units`)
 
-export function filterProducts(list: Product[], f: { category?: string | null; occasion?: string | null }) {
+export function filterProducts(list: Product[], f: { category?: string | null; occasion?: string | null; collection?: string | null }) {
   return list.filter((p) =>
+    (!f.collection || (p.collections || []).includes(f.collection)) &&
     (!f.category || slugify(p.category || '') === slugify(f.category)) &&
     (!f.occasion || p.occasions.some((o) => slugify(o) === slugify(f.occasion!))))
 }

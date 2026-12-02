@@ -1,0 +1,7 @@
+[
+  { "slug": "new-joinee-kit", "name": "New Joinee Kit", "blurb": "Welcome kits for day one" },
+  { "slug": "seasonal-gifts", "name": "Seasonal Gifts", "blurb": "Diwali, Pongal, New Year and more" },
+  { "slug": "anniversary-gifts", "name": "Anniversary Gifts", "blurb": "Work anniversaries and milestones" },
+  { "slug": "special-event-gifts", "name": "Special Event Gifts", "blurb": "Conferences, offsites and launches" },
+  { "slug": "merchandise-brand-shop", "name": "Merchandise Brand Shop", "blurb": "Branded apparel and everyday merch" }
+]

@@ -22,7 +22,7 @@ export function ProductPage({ p }: { p: Product }) {
     <Shell>
       <section className="shell pt-32 pb-24">
         <nav aria-label="Breadcrumb" className="text-sm text-graphite">
-          <a href="/" className="hover:text-orange">Home</a> / <a href="/products/" className="hover:text-orange">Catalogue</a>
+          <a href="/" className="hover:text-orange">Home</a> / <a href="/products/" className="hover:text-orange">Products</a>
           {p.category && <> / <a href={`/products/?category=${slugify(p.category)}`} className="hover:text-orange">{p.category}</a></>} / <span>{p.name}</span>
         </nav>
 

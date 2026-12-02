@@ -4,6 +4,11 @@
     "slug": "steel-vacuum-bottle-750ml",
     "name": "Steel Vacuum Bottle 750 ml",
     "category": "Drinkware",
+    "collections": [
+      "new-joinee-kit",
+      "anniversary-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": "Bestseller",
     "summary": "Double-wall stainless steel bottle that keeps drinks hot or cold for hours.",
     "description": "SAMPLE PRODUCT: replace with real data. A double-wall vacuum-insulated stainless steel bottle with a leak-proof lid, suited to welcome kits and everyday desk use. Laser engraving gives a permanent, premium finish.",
@@ -58,6 +63,12 @@
     "slug": "ceramic-coffee-mug-350ml",
     "name": "Ceramic Coffee Mug 350 ml",
     "category": "Drinkware",
+    "collections": [
+      "new-joinee-kit",
+      "seasonal-gifts",
+      "special-event-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": null,
     "summary": "Classic glazed ceramic mug with full-colour branding.",
     "description": "SAMPLE PRODUCT: replace with real data. A sturdy glazed ceramic mug for desks and pantries. Sublimation printing allows full-colour logos and artwork.",
@@ -88,6 +99,11 @@
     "slug": "cotton-polo-t-shirt",
     "name": "Cotton Polo T-shirt",
     "category": "Apparel",
+    "collections": [
+      "new-joinee-kit",
+      "special-event-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": "Popular",
     "summary": "220 GSM cotton pique polo with embroidered logo.",
     "description": "SAMPLE PRODUCT: replace with real data. A breathable cotton pique polo for team uniforms, events and onboarding kits. Available in a full size run.",
@@ -136,6 +152,10 @@
     "slug": "organic-cotton-crew-t-shirt",
     "name": "Organic Cotton Crew T-shirt",
     "category": "Apparel",
+    "collections": [
+      "special-event-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": "Eco",
     "summary": "Soft organic cotton crew neck for events and swag.",
     "description": "SAMPLE PRODUCT: replace with real data. A crew-neck T-shirt in certified organic cotton, a good fit for sustainability-minded events.",
@@ -169,6 +189,11 @@
     "slug": "laptop-backpack-15-inch",
     "name": "Laptop Backpack 15.6 inch",
     "category": "Bags",
+    "collections": [
+      "new-joinee-kit",
+      "anniversary-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": "Bestseller",
     "summary": "Padded laptop backpack with organiser pockets.",
     "description": "SAMPLE PRODUCT: replace with real data. A water-resistant backpack with a padded laptop compartment, organiser pockets and a trolley strap. A staple of joinee kits.",
@@ -216,6 +241,11 @@
     "slug": "canvas-tote-bag",
     "name": "Canvas Tote Bag",
     "category": "Bags",
+    "collections": [
+      "seasonal-gifts",
+      "special-event-gifts",
+      "merchandise-brand-shop"
+    ],
     "tag": "Eco",
     "summary": "Heavy cotton canvas tote for events and conferences.",
     "description": "SAMPLE PRODUCT: replace with real data. A reusable cotton canvas tote with a large print area, ideal for conference kits.",
@@ -253,6 +283,9 @@
     "slug": "new-joiner-welcome-kit",
     "name": "New Joiner Welcome Kit",
     "category": "Welcome kits",
+    "collections": [
+      "new-joinee-kit"
+    ],
     "tag": "Kit",
     "summary": "Bottle, notebook, pen and T-shirt in a branded box.",
     "description": "SAMPLE PRODUCT: replace with real data. A ready-to-brand onboarding kit: steel bottle, hard-bound notebook, metal pen and T-shirt, packed in a branded box. Contents can be swapped to fit the budget.",
@@ -282,6 +315,10 @@
     "slug": "festive-gift-hamper",
     "name": "Festive Gift Hamper",
     "category": "Welcome kits",
+    "collections": [
+      "seasonal-gifts",
+      "anniversary-gifts"
+    ],
     "tag": "Seasonal",
     "summary": "Curated festive hamper with branded packaging.",
     "description": "SAMPLE PRODUCT: replace with real data. A curated festive hamper for Diwali and year-end gifting, with branded packaging and a personalised note.",

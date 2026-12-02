@@ -126,10 +126,13 @@ function Dropdown({ item, active }: { item: NavItem; active: boolean }) {
         {active && <span className="absolute inset-x-4 -bottom-0.5 h-0.5 rounded bg-orange" />}
       </button>
       <div id={id} className={`absolute left-1/2 top-full -translate-x-1/2 pt-3 transition-all duration-200 ${open ? 'visible opacity-100' : 'invisible -translate-y-1 opacity-0'}`}>
-        <ul className="min-w-56 rounded-2xl border border-line bg-white p-2 shadow-[0_24px_60px_-30px_rgba(17,17,18,0.35)]">
+        <ul className="min-w-72 rounded-2xl border border-line bg-white p-2 shadow-[0_24px_60px_-30px_rgba(17,17,18,0.35)]">
           {item.children!.map((c, i) => (
             <li key={c.href}>
-              <a href={c.href} className={`block rounded-xl px-4 py-2.5 text-[14px] transition-colors hover:bg-smoke hover:text-orange ${i === 0 ? 'font-semibold text-ink' : 'text-graphite'}`}>{c.label}</a>
+              <a href={c.href} className={`group/item block rounded-xl px-4 py-2.5 transition-colors hover:bg-smoke ${i === 0 ? 'mb-1 border-b border-line pb-3 font-semibold text-ink' : ''}`}>
+                <span className="block text-[14px] font-semibold text-ink group-hover/item:text-orange">{c.label}</span>
+                {c.blurb && <span className="block text-xs text-graphite">{c.blurb}</span>}
+              </a>
             </li>
           ))}
         </ul>

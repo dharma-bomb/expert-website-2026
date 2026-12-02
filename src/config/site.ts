@@ -6,7 +6,7 @@
  * Never put secrets here — this file ships to the browser.
  */
 import { content } from '../content/content'
-import { categories } from '../catalog/catalog'
+import { collections } from '../catalog/catalog'
 
 const c = content.company
 
@@ -35,7 +35,7 @@ export const site = {
 
 }
 
-export type NavItem = { label: string; href: string; children?: { label: string; href: string }[] }
+export type NavItem = { label: string; href: string; children?: { label: string; href: string; blurb?: string }[] }
 
 export const nav: NavItem[] = [
   { label: 'Home', href: '#home' },
@@ -45,7 +45,7 @@ export const nav: NavItem[] = [
     label: 'Products', href: '/products/',
     children: [
       { label: 'All products', href: '/products/' },
-      ...categories.map((c) => ({ label: c.name, href: `/products/?category=${c.slug}` })),
+      ...collections.map((c) => ({ label: c.name, href: `/products/?collection=${c.slug}`, blurb: c.blurb })),
     ],
   },
   { label: 'How we work', href: '#how-we-work' },

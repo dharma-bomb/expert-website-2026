@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Shell } from '../components/layout/Shell'
 import { SmartImage } from '../components/ui'
-import { categories, filterProducts, moqLabel, occasions, priceLabel, productPath, products, type Product } from '../catalog/catalog'
+import { categories, collections, filterProducts, moqLabel, occasions, priceLabel, productPath, products, type Product } from '../catalog/catalog'
 import { img } from '../content/content'
 
 function readFilter() {
-  if (typeof window === 'undefined') return { category: null, occasion: null }
+  if (typeof window === 'undefined') return { category: null, occasion: null, collection: null }
   const q = new URLSearchParams(window.location.search)
-  return { category: q.get('category'), occasion: q.get('occasion') }
+  return { category: q.get('category'), occasion: q.get('occasion'), collection: q.get('collection') }
 }
 
 export function ProductCard({ p }: { p: Product }) {
@@ -41,18 +41,22 @@ export function CatalogPage() {
   const list = filterProducts(products, filter)
   const cat = categories.find((c) => c.slug === filter.category)
   const occ = occasions.find((o) => o.slug === filter.occasion)
-  const heading = cat ? cat.name : occ ? `Gifts for ${occ.name.toLowerCase()}` : 'All products'
+  const col = collections.find((c) => c.slug === filter.collection)
+  const heading = col ? col.name : cat ? cat.name : occ ? `Gifts for ${occ.name.toLowerCase()}` : 'All products'
 
   return (
     <Shell>
       <section className="shell pt-32 pb-24">
-        <nav aria-label="Breadcrumb" className="text-sm text-graphite"><a href="/" className="hover:text-orange">Home</a> / <span>Catalogue</span></nav>
-        <p className="eyebrow mt-8">Catalogue</p>
+        <nav aria-label="Breadcrumb" className="text-sm text-graphite"><a href="/" className="hover:text-orange">Home</a> / <span>Products</span></nav>
+        <p className="eyebrow mt-8">Products</p>
         <h1 className="display h-md mt-4">{heading}</h1>
         <p className="mt-4 text-graphite">{list.length} product{list.length === 1 ? '' : 's'}. Prices in INR, excluding GST. Every order is confirmed by quote.</p>
 
-        <nav aria-label="Category" className="mt-8 flex flex-wrap gap-2">
-          <Chip href="/products/" active={!cat && !occ}>All</Chip>
+        <nav aria-label="Collection" className="mt-8 flex flex-wrap gap-2">
+          <Chip href="/products/" active={!cat && !occ && !col}>All</Chip>
+          {collections.map((c) => <Chip key={c.slug} href={`/products/?collection=${c.slug}`} active={col?.slug === c.slug}>{c.name}</Chip>)}
+        </nav>
+        <nav aria-label="Category" className="mt-3 flex flex-wrap gap-2">
           {categories.map((c) => <Chip key={c.slug} href={`/products/?category=${c.slug}`} active={cat?.slug === c.slug}>{c.name}</Chip>)}
         </nav>
         <nav aria-label="Occasion" className="mt-3 flex flex-wrap gap-2">
