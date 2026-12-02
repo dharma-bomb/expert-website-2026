@@ -6,7 +6,7 @@ import { setPath } from './lib/route'
 import { products } from './catalog/catalog'
 
 /** Every page to pre-render. */
-export const paths = ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/404']
+export const paths = ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/quote/', '/thank-you/', '/privacy/', '/404']
 
 export function render(path: string) {
   setPath(path)

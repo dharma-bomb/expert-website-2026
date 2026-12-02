@@ -15,12 +15,18 @@ export type Route =
   | { page: 'home' }
   | { page: 'catalog' }
   | { page: 'product'; slug: string }
+  | { page: 'quote' }
+  | { page: 'thanks' }
+  | { page: 'privacy' }
   | { page: 'notfound' }
 
 export function routeFor(pathname: string): Route {
   const p = pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '/') || '/'
   if (p === '/') return { page: 'home' }
   if (p === '/products/' || p === '/products') return { page: 'catalog' }
+  if (p === '/quote/') return { page: 'quote' }
+  if (p === '/thank-you/') return { page: 'thanks' }
+  if (p === '/privacy/') return { page: 'privacy' }
   const m = p.match(/^\/products\/([a-z0-9-]+)\/?$/)
   if (m) return { page: 'product', slug: m[1] }
   return { page: 'notfound' }

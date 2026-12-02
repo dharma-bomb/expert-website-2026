@@ -1,5 +1,8 @@
 import { Shell } from '../components/layout/Shell'
+import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { Button, SmartImage } from '../components/ui'
+import { quoteList } from '../catalog/quoteList'
 import { formatINR, moqLabel, priceLabel, products, slugify, type Product } from '../catalog/catalog'
 import { img } from '../content/content'
 import { site } from '../config/site'
@@ -14,11 +17,6 @@ export function ProductPage({ p }: { p: Product }) {
     ['GST rate', p.gst_rate == null ? 'On request' : `${p.gst_rate}%`],
     ['Minimum order', p.moq == null ? 'On request' : `${p.moq} units`],
   ]
-  const select = (label: string, name: string, opts: string[]) => opts.length > 0 && (
-    <label className="flex flex-1 basis-40 flex-col gap-1.5 text-sm font-medium">{label}
-      <select name={name} className="field">{opts.map((o) => <option key={o}>{o}</option>)}</select>
-    </label>
-  )
 
   return (
     <Shell>
@@ -40,14 +38,7 @@ export function ProductPage({ p }: { p: Product }) {
             <p className="mt-1 text-graphite">{moqLabel(p)}{p.eco ? ' · Eco option' : ''}</p>
             <p className="mt-6 leading-relaxed text-graphite">{p.description}</p>
 
-            <form className="mt-8 flex flex-wrap items-end gap-4" onSubmit={(e) => e.preventDefault()}>
-              {select('Colour', 'colour', p.colours)}
-              {select('Branding', 'branding', p.branding_methods)}
-              <label className="flex flex-1 basis-32 flex-col gap-1.5 text-sm font-medium">Quantity
-                <input name="qty" type="number" min={1} defaultValue={p.moq ?? 50} inputMode="numeric" className="field" />
-              </label>
-            </form>
-            <div className="mt-6"><Button href="#contact">Request a quote</Button></div>
+            <AddToQuote p={p} />
 
             <div className="mt-10">
               <h2 className="font-display text-lg font-bold">Price tiers <span className="font-normal text-graphite">(INR per unit, excluding GST)</span></h2>
@@ -104,5 +95,44 @@ export function NotFoundPage() {
         </div>
       </section>
     </Shell>
+  )
+}
+
+function AddToQuote({ p }: { p: Product }) {
+  const [colour, setColour] = useState(p.colours[0] ?? '')
+  const [branding, setBranding] = useState(p.branding_methods[0] ?? '')
+  const [qty, setQty] = useState(String(p.moq ?? 50))
+  const [added, setAdded] = useState(false)
+  const n = Number(qty)
+  const belowMoq = p.moq != null && n > 0 && n < p.moq
+
+  const add = () => {
+    quoteList.add({ sku: p.sku, name: p.name, qty: n > 0 ? n : (p.moq ?? 1), colour: colour || undefined, branding: branding || undefined })
+    setAdded(true)
+  }
+  const select = (label: string, value: string, set: (v: string) => void, opts: string[]) => opts.length > 0 && (
+    <label className="flex flex-1 basis-40 flex-col gap-1.5 text-sm font-medium">{label}
+      <select className="field" value={value} onChange={(e) => { set(e.target.value); setAdded(false) }}>{opts.map((o) => <option key={o}>{o}</option>)}</select>
+    </label>
+  )
+
+  return (
+    <div className="mt-8">
+      <div className="flex flex-wrap items-end gap-4">
+        {select('Colour', colour, setColour, p.colours)}
+        {select('Branding', branding, setBranding, p.branding_methods)}
+        <label className="flex flex-1 basis-32 flex-col gap-1.5 text-sm font-medium">Quantity
+          <input type="number" min={1} value={qty} onChange={(e) => { setQty(e.target.value); setAdded(false) }} inputMode="numeric" className="field" />
+        </label>
+      </div>
+      {belowMoq && <p className="mt-2 text-sm text-graphite">Below the minimum order of {p.moq} units. You can still ask; we will confirm what is possible.</p>}
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        <button type="button" onClick={add}
+          className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-orange px-7 py-3.5 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-orange-dark">
+          {added ? <Check className="size-4" aria-hidden /> : null}{added ? 'Added to quote' : 'Add to quote'}
+        </button>
+        <p role="status" className="text-sm">{added && <>Saved in your quote list. <a href="/quote/" className="font-semibold text-orange underline">View quote list</a></>}</p>
+      </div>
+    </div>
   )
 }

@@ -6,12 +6,14 @@ import { site } from '../config/site'
 import { content as C, words } from '../content/content'
 import { Headline } from '../components/ui'
 import { useDetail } from '../components/layout/Detail'
+import { quoteList, useQuoteList } from '../catalog/quoteList'
+import { occasions } from '../catalog/catalog'
 
-type Values = { name: string; company: string; email: string; phone: string; budget: string; quantity: string; interest: string; message: string; website: string }
+type Values = { name: string; company: string; email: string; phone: string; budget: string; quantity: string; interest: string; occasion: string; needBy: string; city: string; message: string; website: string }
 type Errors = Partial<Record<keyof Values, string>>
 type Status = 'idle' | 'sending' | 'success' | 'error' | 'pending'
 
-const empty: Values = { name: '', company: '', email: '', phone: '', budget: '', quantity: '', interest: '', message: '', website: '' }
+const empty: Values = { name: '', company: '', email: '', phone: '', budget: '', quantity: '', interest: '', occasion: '', needBy: '', city: '', message: '', website: '' }
 
 function validate(v: Values): Errors {
   const e: Errors = {}
@@ -21,8 +23,6 @@ function validate(v: Values): Errors {
   const digits = v.phone.replace(/[^\d]/g, '')
   if (!/^(91)?[6-9]\d{9}$/.test(digits) && !(digits.length >= 8 && digits.length <= 15 && v.phone.trim().startsWith('+')))
     e.phone = 'Please enter a valid phone number (10-digit Indian mobile, or international with +country code).'
-  if (!v.budget) e.budget = 'Please choose a budget per unit.'
-  if (!v.quantity) e.quantity = 'Please choose a quantity.'
   if (v.message.length > 1500) e.message = 'Please keep your message under 1,500 characters.'
   return e
 }
@@ -36,6 +36,7 @@ export function Contact() {
   const started = useRef(Date.now())
   const formRef = useRef<HTMLFormElement>(null)
   const { interest, setInterest } = useDetail()
+  const items = useQuoteList()
 
   useEffect(() => { if (interest) setV((x) => ({ ...x, interest })) }, [interest])
 
@@ -74,8 +75,17 @@ export function Contact() {
       const payload = {
         name: v.name.trim(), company: v.company.trim(), email: v.email.trim(), phone: v.phone.trim(),
         budget: v.budget, quantity: v.quantity, interest: v.interest, message: v.message.trim(),
+        occasion: v.occasion, needBy: v.needBy, city: v.city.trim(), items: quoteList.summary(items),
         website: v.website, elapsedMs: Date.now() - started.current, page: location.href, submittedAt: new Date().toISOString(),
       }
+      // Everything also goes into the message, so no detail is lost if the sheet has no column for it.
+      const fullMessage = [
+        payload.message,
+        payload.occasion && `Occasion: ${payload.occasion}`,
+        payload.needBy && `Needed by: ${payload.needBy}`,
+        payload.city && `Delivery city: ${payload.city}`,
+        payload.items && `Quote list:\n${payload.items}`,
+      ].filter(Boolean).join('\n')
       const ctrl = new AbortController()
       const timer = setTimeout(() => ctrl.abort(), 20000)
       // Sent as a normal form (no CORS pre-flight). Field names match the sheet's column headings,
@@ -83,10 +93,11 @@ export function Contact() {
       const body = new URLSearchParams({
         'Name': payload.name, 'Company Name': payload.company, 'Email': payload.email, 'Phone Number': payload.phone,
         'Gifting Needs': payload.interest, 'Budget': payload.budget, 'Quantity': payload.quantity,
-        'Requirement / Message': payload.message,
+        'Requirement / Message': fullMessage,
+        'Occasion': payload.occasion, 'Needed By': payload.needBy, 'City': payload.city, 'Items': payload.items,
         // the same two values under other common names, in case an older script reads those
         'GIFTING NEEDS': payload.interest, giftingNeeds: payload.interest, gifting: payload.interest, interest: payload.interest,
-        Requirement: payload.message, Message: payload.message, message: payload.message, requirement: payload.message,
+        Requirement: fullMessage, Message: fullMessage, message: fullMessage, requirement: fullMessage,
         website: payload.website, elapsedMs: String(payload.elapsedMs), page: payload.page,
       })
       const res = await fetch(site.enquiryEndpoint, {
@@ -100,6 +111,8 @@ export function Contact() {
       // the old script may answer without JSON; only an explicit error or a failed request counts as failure
       if (!res.ok || (data && data.result === 'error')) throw new Error(data?.error || `HTTP ${res.status}`)
       sessionStorageSafe('set', 'ecs-last-enquiry', String(Date.now()))
+      quoteList.clear()
+      window.location.href = '/thank-you/'
       setStatus('success')
       setMsg(`Thank you, ${v.name.trim().split(' ')[0]}. Your enquiry has been received — our team will get back to you shortly.`)
       setV(empty)
@@ -141,19 +154,32 @@ export function Contact() {
             <Field id="phone" label="Phone Number" error={errors.phone}>
               <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91" className="field" value={v.phone} onChange={set('phone')} required aria-required="true" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'phone-err' : undefined} />
             </Field>
-            <Field id="budget" label="Budget (per unit)" error={errors.budget}>
-              <select id="budget" name="budget" className="field appearance-none" value={v.budget} onChange={set('budget')} required aria-required="true" aria-invalid={!!errors.budget} aria-describedby={errors.budget ? 'budget-err' : undefined}>
+            <Field id="budget" label="Budget (per unit)" optional error={errors.budget}>
+              <select id="budget" name="budget" className="field appearance-none" value={v.budget} onChange={set('budget')} aria-invalid={!!errors.budget} aria-describedby={errors.budget ? 'budget-err' : undefined}>
                 <option value="" disabled>Select budget</option>
                 {budgets.map((b) => <option key={b} value={b} >{b}</option>)}
               </select>
             </Field>
-            <Field id="quantity" label="Quantity" error={errors.quantity}>
-              <select id="quantity" name="quantity" className="field appearance-none" value={v.quantity} onChange={set('quantity')} required aria-required="true" aria-invalid={!!errors.quantity} aria-describedby={errors.quantity ? 'quantity-err' : undefined}>
+            <Field id="quantity" label="Quantity" optional error={errors.quantity}>
+              <select id="quantity" name="quantity" className="field appearance-none" value={v.quantity} onChange={set('quantity')} aria-invalid={!!errors.quantity} aria-describedby={errors.quantity ? 'quantity-err' : undefined}>
                 <option value="" disabled>Select quantity</option>
                 {quantities.map((q) => <option key={q} value={q} >{q}</option>)}
               </select>
             </Field>
-            <Field id="interest" label="Interested in" optional className="sm:col-span-2">
+            <Field id="occasion" label="Occasion" optional>
+              <select id="occasion" name="occasion" className="field appearance-none" value={v.occasion} onChange={set('occasion')}>
+                <option value="">Choose…</option>
+                {occasions.map((o) => <option key={o.slug} value={o.name}>{o.name}</option>)}
+                <option value="Other">Other</option>
+              </select>
+            </Field>
+            <Field id="needBy" label="Needed by" optional>
+              <input id="needBy" name="needBy" type="date" className="field" value={v.needBy} onChange={set('needBy')} />
+            </Field>
+            <Field id="city" label="Delivery city" optional>
+              <input id="city" name="city" autoComplete="address-level2" maxLength={100} className="field" value={v.city} onChange={set('city')} />
+            </Field>
+            <Field id="interest" label="Interested in" optional>
               <select id="interest" name="interest" className="field appearance-none" value={v.interest} onChange={set('interest')}>
                 <option value="" >Not sure yet</option>
                 {solutions.map((s) => <option key={s.id} value={s.title} >{s.title}</option>)}
@@ -162,6 +188,11 @@ export function Contact() {
             <Field id="message" label="Tell us more" optional error={errors.message} className="sm:col-span-2">
               <textarea id="message" name="message" rows={3} className="field resize-y" value={v.message} onChange={set('message')} placeholder="Occasion, timeline, delivery city…" aria-invalid={!!errors.message} />
             </Field>
+            {items.length > 0 && (
+              <p className="rounded-2xl bg-peach px-4 py-3 text-sm text-ink sm:col-span-2">
+                {items.length} product{items.length === 1 ? '' : 's'} from your <a href="/quote/" className="font-semibold underline">quote list</a> will be included.
+              </p>
+            )}
             {/* honeypot — hidden from people, tempting for bots */}
             <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
               <label htmlFor="website">Leave this field empty</label>
@@ -173,12 +204,12 @@ export function Contact() {
             <button
               type="submit"
               disabled={status === 'sending'}
-              className="inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-orange px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-orange-dark disabled:opacity-60"
+              className="inline-flex min-h-13 shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-orange px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-orange-dark disabled:opacity-60"
             >
               {status === 'sending' ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
               {status === 'sending' ? 'Sending…' : 'Send enquiry'}
             </button>
-            <p className="text-xs text-mist">We use your details only to respond to this enquiry.</p>
+            <p className="text-xs text-graphite">We use these details only to respond to your request. See our <a href="/privacy/" className="underline hover:text-orange">Privacy Policy</a>.</p>
           </div>
 
           <div aria-live="polite" role="status">

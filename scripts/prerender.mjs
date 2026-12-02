@@ -36,4 +36,4 @@ for (const p of paths) {
 }
 
 fs.rmSync(path.join(root, 'dist-ssr'), { recursive: true, force: true })
-console.log(`Pre-rendered ${pages} pages into dist/ (home, catalogue, ${pages - 3} products, 404)`)
+console.log(`Pre-rendered ${pages} pages into dist/`)
