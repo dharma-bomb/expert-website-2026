@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Expert Admin</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
   :root { --ink:#111112; --graphite:#55555b; --mist:#9a9aa2; --line:#e8e8ec; --smoke:#f6f6f7; --orange:#e85222; --peach:#fff1ea; --green:#16794a; --red:#c62828; }
   * { box-sizing: border-box; }
@@ -76,6 +77,17 @@
   .savebar { position: sticky; bottom: 16px; display:flex; justify-content:space-between; align-items:center; gap:12px; background: var(--ink); color:#fff; padding:12px 14px 12px 20px; border-radius: 999px; margin-top: 14px; box-shadow: 0 20px 40px -20px #0008 }
   .hint { font-size:12px; color:var(--mist); margin-top:4px }
   .empty { padding: 40px; text-align:center; color: var(--mist); background:#fff; border:1px dashed var(--line); border-radius:18px }
+  .login { min-height: 100vh; display:grid; place-items:center; padding: 24px; background: radial-gradient(60% 50% at 50% 0%, #ffe7dc 0%, #f6f6f7 70%) }
+  .login form { width: min(400px, 100%); background:#fff; border:1px solid var(--line); border-radius: 24px; padding: 34px; box-shadow: 0 30px 80px -50px #0004 }
+  .login .brand { font-size: 28px } .login h2 { margin: 18px 0 4px; font-size: 22px } .login p { margin: 0 0 20px; color: var(--graphite) }
+  .login .field { margin-bottom: 14px } .login .btn { width: 100%; padding: 13px }
+  .login .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 4px 0 10px }
+  .who { cursor: pointer; position: relative } .who:hover b { color: var(--orange) }
+  .menu { position: absolute; right: 0; top: 44px; background:#fff; border:1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 40px -20px #0003; padding: 6px; min-width: 190px; display:none; z-index: 50 }
+  .menu.open { display:block } .menu button { display:block; width:100%; text-align:left; border:0; background:none; padding: 10px 12px; border-radius: 10px; cursor:pointer; font-weight: 600 } .menu button:hover { background: var(--smoke) }
+  .modal { position: fixed; inset: 0; background: #0006; display:none; place-items:center; z-index: 70; padding: 16px }
+  .modal.open { display:grid } .modal .box { background:#fff; border-radius: 22px; padding: 26px; width: min(560px, 100%); max-height: 90vh; overflow:auto }
+  .modal h2 { margin: 0 0 14px; font-size: 20px }
   @media (max-width: 900px) {
     .cards { grid-template-columns: 1fr 1fr } .grid2, .wl { grid-template-columns: 1fr } .secs { position: static }
     header { gap: 10px; padding: 0 12px; overflow-x:auto } .who { display:none }
@@ -85,6 +97,7 @@
 </style>
 </head>
 <body>
+<div id="app" style="display:none">
 <header>
   <div class="brand"><b>E</b><span>XPERT</span><small>ADMIN</small></div>
   <nav id="nav">
@@ -93,11 +106,14 @@
     <button data-v="site" data-admin>Website</button>
     <button data-v="team" data-admin>Team</button>
   </nav>
-  <div class="who" id="who"></div>
+  <div class="who" id="who" title="Account"></div>
 </header>
 <main id="view"><div class="loading">Loading…</div></main>
+</div>
+<div id="login" class="login" style="display:none"></div>
 
 <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -110,8 +126,40 @@ const fmtDate = (iso) => { if (!iso) return ''; const d = new Date(iso); return 
 const fmtTime = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) };
 const nameOf = (email) => (S.team.find((t) => t.email === email) || {}).name || (email ? email : 'Unassigned');
 const isAdmin = () => S.me && S.me.role === 'Admin';
-function api(fn, ...args) {
-  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler((e) => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
+/* ▼ The admin script's web address (Deploy → Manage deployments → Web app URL). */
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzTcgg33tch-CC70dwEEzyjPngzACadPabSffK29576UoujpzKfy7pG4JfNSmbG_As/exec';
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} } };
+let TOKEN = store.get('expert-admin-token');
+async function call(body) {
+  let res;
+  try { res = await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(body) }) }
+  catch { throw new Error('Cannot reach the admin service. Check your internet connection. If it keeps happening, the admin script may not be deployed with access "Anyone".') }
+  let data; try { data = await res.json() } catch { throw new Error('The admin service sent an unexpected reply. Make sure the latest Admin.gs is deployed (Manage deployments → New version).') }
+  if (data.error) throw new Error(data.error);
+  return data.ok;
+}
+async function api(fn, ...args) {
+  try { return await call({ fn: fn.replace(/^api_/, ''), args, token: TOKEN }) }
+  catch (e) { if (e.message === 'SESSION') { showLogin('Your session ended. Please log in again.'); throw new Error('Please log in again.') } throw e }
+}
+function showLogin(msg) {
+  TOKEN = null; store.set('expert-admin-token', null);
+  $('#app').style.display = 'none'; closeLead(); const L = $('#login'); L.style.display = 'grid';
+  L.innerHTML = `<form id="lf" autocomplete="on"><div class="brand"><b>E</b><span>XPERT</span><small>ADMIN</small></div>
+    <h2>Log in</h2><p>Leads, follow-ups and website content.</p>
+    <div class="field"><label>Work email</label><input id="le" type="email" autocomplete="username" required value="${esc(store.get('expert-admin-email') || '')}"></div>
+    <div class="field"><label>Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="lerr">${esc(msg || '')}</div><button class="btn" id="lb">Log in</button>
+    <p class="small" style="margin:14px 0 0">Forgot your password? Ask an Admin to set a new one on the Team page.</p></form>`;
+  (store.get('expert-admin-email') ? $('#lp') : $('#le')).focus();
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('#lb'); b.disabled = true; b.textContent = 'Logging in…'; $('#lerr').textContent = '';
+    try {
+      const r = await call({ fn: 'login', email: $('#le').value, password: $('#lp').value });
+      TOKEN = r.token; store.set('expert-admin-token', TOKEN); store.set('expert-admin-email', $('#le').value.trim().toLowerCase());
+      start();
+    } catch (err) { $('#lerr').textContent = err.message; b.disabled = false; b.textContent = 'Log in' }
+  };
 }
 let toastT;
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', err ? 6000 : 2600) }
@@ -121,13 +169,40 @@ function readFile(f) {
 }
 
 /* ---------------------------------------------------------------- start */
-api('api_bootstrap').then((d) => {
-  Object.assign(S, d);
-  $('#who').innerHTML = `<b>${esc(d.me.name)}</b>${esc(d.me.role)}`;
-  document.querySelectorAll('[data-admin]').forEach((b) => { if (!isAdmin()) b.remove() });
-  if (!isAdmin()) S.filter.who = 'mine';
-  render();
-}).catch((e) => { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>` });
+function start() {
+  if (!TOKEN) return showLogin();
+  $('#login').style.display = 'none'; $('#app').style.display = 'block';
+  $('#view').innerHTML = '<div class="loading">Loading…</div>';
+  api('api_bootstrap').then((d) => {
+    Object.assign(S, d, { content: null, edits: {}, view: 'dash' });
+    $('#who').innerHTML = `<b>${esc(d.me.name)} ▾</b>${esc(d.me.role)}<div class="menu" id="menu"><button id="m-pw">Change password</button><button id="m-out">Log out</button></div>`;
+    document.querySelectorAll('[data-admin]').forEach((b) => { b.style.display = isAdmin() ? '' : 'none' });
+    document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'dash'));
+    S.filter.who = isAdmin() ? 'all' : 'mine';
+    render();
+  }).catch((e) => { if (TOKEN) $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>` });
+}
+$('#who').addEventListener('click', (e) => {
+  const menu = $('#menu'); if (!menu) return;
+  if (e.target.id === 'm-out') { api('logout').catch(() => {}); return showLogin('You are logged out.') }
+  if (e.target.id === 'm-pw') { menu.classList.remove('open'); return changePassword() }
+  menu.classList.toggle('open');
+});
+document.addEventListener('click', (e) => { const m = $('#menu'); if (m && !e.target.closest('#who')) m.classList.remove('open') });
+function modal(html) { $('#mbox').innerHTML = html; $('#modal').classList.add('open') }
+function closeModal() { $('#modal').classList.remove('open') }
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal' || e.target.dataset.close !== undefined) closeModal() });
+function changePassword() {
+  modal(`<h2>Change password</h2><form id="pf"><div class="field" style="margin-bottom:12px"><label>Current password</label><input id="p0" type="password" autocomplete="current-password" required></div>
+    <div class="field" style="margin-bottom:12px"><label>New password (8+ characters)</label><input id="p1" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="field" style="margin-bottom:16px"><label>New password again</label><input id="p2" type="password" autocomplete="new-password" minlength="8" required></div>
+    <button class="btn">Save password</button> <button type="button" class="btn ghost" data-close>Cancel</button></form>`);
+  $('#pf').onsubmit = async (e) => {
+    e.preventDefault(); if ($('#p1').value !== $('#p2').value) return fail(new Error('The new passwords do not match.'));
+    try { await api('changePassword', $('#p0').value, $('#p1').value); closeModal(); toast('Password changed') } catch (err) { fail(err) }
+  };
+}
+start();
 
 $('#nav').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -191,6 +266,7 @@ function renderLeads() {
       <span class="muted small" id="cnt"></span>
       <span style="flex:1"></span>
       <button class="btn ghost" id="exp">Export CSV</button>
+      <button class="btn" id="newlead">+ New lead</button>
     </div>
     <div id="tbl"></div>`;
   $('#fs').value = f.status; $('#fw').value = f.who;
@@ -198,6 +274,7 @@ function renderLeads() {
   $('#fs').onchange = (e) => { f.status = e.target.value; drawTable() };
   $('#fw').onchange = (e) => { f.who = e.target.value; drawTable() };
   $('#exp').onclick = exportCsv;
+  $('#newlead').onclick = newLead;
   drawTable();
 }
 function drawTable() {
@@ -205,7 +282,7 @@ function drawTable() {
   $('#cnt').textContent = rows.length + ' lead' + (rows.length === 1 ? '' : 's');
   $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Received</th><th>Customer</th><th class="hide-m">Needs</th><th class="hide-m">Budget · Qty</th><th>Status</th><th class="hide-m">Value</th><th class="hide-m">Salesperson</th><th>Follow-up</th></tr></thead><tbody>
     ${rows.map((l) => `<tr class="row" data-id="${esc(l.id)}">
-      <td class="small">${fmtDate(l.date)}<div class="muted">${esc(l.id)}</div></td>
+      <td class="small">${fmtDate(l.date)}<div class="muted">${esc(l.id)} · ${esc(l.source || 'Website')}</div></td>
       <td><b>${esc(l.company || '—')}</b><div class="small muted">${esc(l.name)} · ${esc(l.phone)}</div></td>
       <td class="hide-m small">${esc(l.needs || '—')}</td>
       <td class="hide-m small">${esc(l.budget)}<div class="muted">${esc(l.quantity)}</div></td>
@@ -217,7 +294,7 @@ function drawTable() {
   $('#tbl').querySelectorAll('tr.row').forEach((r) => r.onclick = () => openLead(r.dataset.id));
 }
 function exportCsv() {
-  const cols = ['id', 'date', 'company', 'name', 'email', 'phone', 'needs', 'budget', 'quantity', 'message', 'status', 'value', 'salesperson', 'followUp', 'lastNote'];
+  const cols = ['id', 'date', 'source', 'company', 'name', 'email', 'phone', 'needs', 'budget', 'quantity', 'message', 'status', 'value', 'salesperson', 'followUp', 'lastNote'];
   const csv = [cols.join(',')].concat(filtered().map((l) => cols.map((c) => '"' + String(c === 'salesperson' ? nameOf(l[c]) : l[c] == null ? '' : l[c]).replace(/"/g, '""') + '"').join(','))).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'expert-leads-' + S.today + '.csv'; a.click();
 }
@@ -233,6 +310,7 @@ function openLead(id) {
     <div class="bd">
       <div class="quick"><a href="tel:${esc(l.phone)}">Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Your enquiry with Expert Corporate Solutions')}">Email</a></div>
       <div class="kv" style="margin-top:14px">
+        <div>Source</div><div>${esc(l.source || 'Website')}</div>
         <div>Contact</div><div><b>${esc(l.name)}</b></div>
         <div>Phone</div><div>${esc(l.phone)}</div>
         <div>Email</div><div>${esc(l.email)}</div>
@@ -291,13 +369,31 @@ function openLead(id) {
   };
   api('api_activity', l.id).then(drawTimeline).catch(fail);
 }
+function newLead() {
+  const opt = (a) => a.map((s) => `<option>${esc(s)}</option>`).join('');
+  modal(`<h2>New lead</h2><form id="nf"><div class="fields">
+      <div class="field"><label>Company</label><input name="company"></div><div class="field"><label>Contact name</label><input name="name"></div>
+      <div class="field"><label>Phone</label><input name="phone" type="tel"></div><div class="field"><label>Email</label><input name="email" type="email"></div>
+      <div class="field"><label>Source</label><select name="source">${opt(S.sources.filter((s) => s !== 'Website'))}</select></div>
+      <div class="field"><label>Interested in</label><input name="needs" placeholder="e.g. Welcome kits"></div>
+      <div class="field"><label>Budget per unit</label><input name="budget" placeholder="e.g. ₹500 – ₹1,000"></div><div class="field"><label>Quantity</label><input name="quantity" placeholder="e.g. 250"></div>
+    </div><div class="field" style="margin:4px 0 12px"><label>Requirement</label><textarea name="message" rows="3"></textarea></div>
+    ${isAdmin() ? `<div class="field" style="margin-bottom:16px"><label>Salesperson</label><select name="salesperson"><option value="">Unassigned</option>${S.team.map((t) => `<option value="${esc(t.email)}">${esc(t.name)}</option>`).join('')}</select></div>` : ''}
+    <button class="btn" id="nb">Add lead</button> <button type="button" class="btn ghost" data-close>Cancel</button></form>`);
+  $('#nf').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('#nb'); b.disabled = true;
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    try { const lead = await api('createLead', data); S.leads.unshift(lead); closeModal(); toast('Lead ' + lead.id + ' added'); render(); openLead(lead.id) }
+    catch (err) { fail(err); b.disabled = false }
+  };
+}
 function drawTimeline(items) {
   const tl = $('#tl'); if (!tl) return;
   tl.innerHTML = items.length ? items.map((a) => `<li><div class="t">${fmtTime(a.time)} · ${esc(a.by)} · ${esc(a.type)}</div><div class="d">${esc(a.details)}</div></li>`).join('') : '<li><div class="t">No history yet.</div></li>';
 }
 function replace(lead) { const i = S.leads.findIndex((x) => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead) }
 function closeLead() { const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLead() });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLead(); closeModal() } });
 
 /* ---------------------------------------------------------------- website editor */
 const IMG_FIELDS = /\.(image|logo|blank|branded)$/;
@@ -418,20 +514,22 @@ async function renderTeam() {
   $('#view').innerHTML = '<div class="loading">Loading team…</div>';
   let rows; try { rows = await api('api_team') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
   const draw = () => {
-    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px">People who can sign in with their company Google account. <b>Sales</b> see their own and unassigned leads. <b>Admins</b> see everything, assign leads and edit the website.</p>
-    <table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th></th></tr></thead><tbody>
+    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px">People who can log in. <b>Sales</b> see their own and unassigned leads. <b>Admins</b> see everything, assign leads and edit the website.<br>To give someone a password (or reset a forgotten one), type it in <b>New password</b>, save, and tell them — they can change it after logging in.</p>
+    <table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th>New password</th><th></th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><div class="field"><input data-i="${i}" data-f="email" value="${esc(r.email)}" placeholder="name@expertcorporatesolutions.com"></div></td>
       <td><div class="field"><input data-i="${i}" data-f="name" value="${esc(r.name)}"></div></td>
       <td><div class="field"><select data-i="${i}" data-f="role"><option ${r.role === 'Sales' ? 'selected' : ''}>Sales</option><option ${r.role === 'Admin' ? 'selected' : ''}>Admin</option></select></div></td>
       <td><input type="checkbox" data-i="${i}" data-f="active" ${r.active ? 'checked' : ''}></td>
+      <td><div class="field"><input data-i="${i}" data-f="password" type="text" autocomplete="off" placeholder="${r.hasPassword ? 'unchanged' : 'not set yet'}" value="${esc(r.password || '')}"></div></td>
       <td><button class="x" data-del="${i}" title="Remove">×</button></td></tr>`).join('')}
     </tbody></table>
     <div style="margin-top:14px;display:flex;gap:10px"><button class="btn ghost" id="addp">+ Add person</button><button class="btn" id="savet">Save team</button></div>`;
     $('#view').querySelectorAll('[data-f]').forEach((el) => el.oninput = el.onchange = () => { rows[el.dataset.i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value });
     $('#view').querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { rows.splice(+el.dataset.del, 1); draw() });
-    $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Sales', active: true }); draw() };
+    $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Sales', active: true, password: '' }); draw() };
     $('#savet').onclick = async (e) => {
       e.target.disabled = true;
+      if (rows.some((r) => r.password && r.password.length < 8)) { e.target.disabled = false; return fail(new Error('Passwords must be at least 8 characters.')) }
       try { rows = await api('api_saveTeam', rows); S.team = rows.filter((r) => r.active); toast('Team saved'); draw() } catch (err) { fail(err); e.target.disabled = false }
     };
   };
