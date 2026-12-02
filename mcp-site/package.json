@@ -1,0 +1,14 @@
+{
+  "name": "expert-mcp-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "expertcorporatesolutions.com: pre-rendered, MCP-ready website (prototype)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js",
+    "dev": "node build.js && node server.js",
+    "test": "node build.js && node --test test/"
+  }
+}

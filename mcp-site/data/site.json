@@ -1,0 +1,57 @@
+{
+  "brand": "Expert",
+  "product_brand": "Excoso",
+  "legal_name": "Expert Corporate Solutions",
+  "base_url": "https://www.expertcorporatesolutions.com",
+  "tagline": "Corporate gifting, branding and merchandise",
+  "headline": "Branded gifts and kits your people will actually use",
+  "intro": "We source, brand, pack and deliver corporate gifts, welcome kits and merchandise for companies across India. Tell us the occasion, quantity and budget, and we come back with options and a quote.",
+  "phone": "[PHONE]",
+  "email": "sales@expertcorporatesolutions.com",
+  "whatsapp": "[WHATSAPP]",
+  "address": {
+    "street": "[ADDRESS]",
+    "city": "[CITY]",
+    "region": "Tamil Nadu",
+    "postal_code": "[PIN]",
+    "country": "IN"
+  },
+  "hours": "Mon–Sat, 9:30 am – 6:30 pm IST",
+  "social": {
+    "linkedin": null,
+    "instagram": null,
+    "facebook": null
+  },
+  "seasonal_banner": null,
+  "categories": [
+    { "name": "Apparel", "blurb": "T-shirts, polos, hoodies and jackets" },
+    { "name": "Drinkware", "blurb": "Bottles, tumblers and mugs" },
+    { "name": "Bags", "blurb": "Backpacks, laptop sleeves and totes" },
+    { "name": "Welcome kits", "blurb": "Ready-to-brand joinee and event kits" }
+  ],
+  "occasions": [
+    "Employee onboarding",
+    "Diwali and festive",
+    "Annual day and awards",
+    "Conferences and events",
+    "Client gifting",
+    "Work anniversaries"
+  ],
+  "industries": [
+    "IT and software",
+    "Banking and financial services",
+    "Manufacturing",
+    "Healthcare and pharma",
+    "Education",
+    "Startups"
+  ],
+  "process": [
+    { "step": "You call", "text": "Share the occasion, quantity, budget and date." },
+    { "step": "We plan", "text": "We suggest products that fit the brief." },
+    { "step": "We arrange options", "text": "You get options with prices and lead times." },
+    { "step": "We brand", "text": "Your logo, printed or embroidered to spec." },
+    { "step": "We pack", "text": "Kits assembled and quality-checked." },
+    { "step": "We deliver", "text": "To one office or many cities across India." }
+  ],
+  "clients_display": []
+}
