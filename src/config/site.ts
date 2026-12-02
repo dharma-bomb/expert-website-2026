@@ -7,6 +7,7 @@
  */
 import { content } from '../content/content'
 import { collections } from '../catalog/catalog'
+import { solutions } from '../content/data'
 
 const c = content.company
 
@@ -35,14 +36,20 @@ export const site = {
 
 }
 
-export type NavItem = { label: string; href: string; children?: { label: string; href: string; blurb?: string }[] }
+export type NavItem = { label: string; href: string; children?: { label: string; href: string; blurb?: string; solution?: string }[] }
 
 export const nav: NavItem[] = [
   { label: 'Home', href: '#home' },
   { label: 'About', href: '#about' },
-  { label: 'Solutions', href: '#solutions' },
   {
-    label: 'Products', href: '/products/',
+    label: 'Solutions', href: '#solutions',
+    children: [
+      { label: 'All solutions', href: '#solutions' },
+      ...solutions.map((s) => ({ label: s.title, href: `#solution-${s.id}`, solution: s.id })),
+    ],
+  },
+  {
+    label: 'Category', href: '/products/',
     children: [
       { label: 'All products', href: '/products/' },
       ...collections.map((c) => ({ label: c.name, href: `/products/?collection=${c.slug}`, blurb: c.blurb })),

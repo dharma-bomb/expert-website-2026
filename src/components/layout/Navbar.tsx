@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, ClipboardList, Menu, X } from 'lucide-react'
 import { nav, site, type NavItem } from '../../config/site'
@@ -6,6 +6,7 @@ import { Button, Logo } from '../ui'
 import { useScroll } from '../../lib/motion'
 import { currentPath, homeHref, isHome } from '../../lib/route'
 import { useQuoteList } from '../../catalog/quoteList'
+import { useDetail } from './Detail'
 
 export function Navbar() {
   const [solid, setSolid] = useState(false)
@@ -13,6 +14,7 @@ export function Navbar() {
   const [active, setActive] = useState(isHome() ? '#home' : currentPath().startsWith('/products') ? '/products/' : '')
   const { scrollTo, stop, start } = useScroll()
   const quoteCount = useQuoteList().length
+  const detail = useDetail()
 
   useEffect(() => {
     const ids = nav.filter((n) => n.href.startsWith('#')).map((n) => n.href.slice(1))
@@ -97,7 +99,7 @@ export function Navbar() {
                   {n.children && (
                     <ul className="flex flex-wrap gap-2 pb-4 pt-1">
                       {n.children.slice(1).map((c) => (
-                        <li key={c.href}><a href={c.href} className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-medium">{c.label}</a></li>
+                        <li key={c.href}><a href={homeHref(c.href)} onClick={(e) => { if (c.solution) { e.preventDefault(); setOpen(false); setTimeout(() => detail.open(c.solution!), 300) } else if (c.href.startsWith('#')) { e.preventDefault(); go(c.href) } }} className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-medium">{c.label}</a></li>
                       ))}
                     </ul>
                   )}
@@ -115,6 +117,14 @@ export function Navbar() {
 /** Desktop dropdown: opens on hover, click or keyboard; closes on Escape or leaving. */
 function Dropdown({ item, active }: { item: NavItem; active: boolean }) {
   const [open, setOpen] = useState(false)
+  const detail = useDetail()
+  const { scrollTo } = useScroll()
+  // Solutions open their detail panel; '#…' links scroll on the home page, or go home first.
+  const click = (e: MouseEvent, c: NonNullable<NavItem['children']>[number]) => {
+    setOpen(false)
+    if (c.solution) { e.preventDefault(); detail.open(c.solution); return }
+    if (c.href.startsWith('#') && isHome()) { e.preventDefault(); scrollTo(c.href) }
+  }
   const id = `menu-${item.label.toLowerCase().replace(/\W+/g, '-')}`
   return (
     <li className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
@@ -129,7 +139,7 @@ function Dropdown({ item, active }: { item: NavItem; active: boolean }) {
         <ul className="min-w-72 rounded-2xl border border-line bg-white p-2 shadow-[0_24px_60px_-30px_rgba(17,17,18,0.35)]">
           {item.children!.map((c, i) => (
             <li key={c.href}>
-              <a href={c.href} className={`group/item block rounded-xl px-4 py-2.5 transition-colors hover:bg-smoke ${i === 0 ? 'mb-1 border-b border-line pb-3 font-semibold text-ink' : ''}`}>
+              <a href={homeHref(c.href)} onClick={(e) => click(e, c)} className={`group/item block rounded-xl px-4 py-2.5 transition-colors hover:bg-smoke ${i === 0 ? 'mb-1 border-b border-line pb-3 font-semibold text-ink' : ''}`}>
                 <span className="block text-[14px] font-semibold text-ink group-hover/item:text-orange">{c.label}</span>
                 {c.blurb && <span className="block text-xs text-graphite">{c.blurb}</span>}
               </a>
