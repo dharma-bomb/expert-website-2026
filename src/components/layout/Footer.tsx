@@ -5,6 +5,7 @@ import { content } from '../../content/content'
 import { Logo } from '../ui'
 import { useScroll } from '../../lib/motion'
 import { useDetail } from './Detail'
+import { homeHref, isHome } from '../../lib/route'
 
 export function Footer() {
   const { scrollTo } = useScroll()
@@ -23,7 +24,7 @@ export function Footer() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/40">Explore</p>
             <ul className="mt-5 space-y-2.5 text-sm">
-              {nav.map((n) => <li key={n.href}><a href={n.href} onClick={(e) => { e.preventDefault(); scrollTo(n.href) }} className="text-white/70 hover:text-white">{n.label}</a></li>)}
+              {nav.map((n) => <li key={n.href}><a href={homeHref(n.href)} onClick={(e) => { if (n.href.startsWith('#') && isHome()) { e.preventDefault(); scrollTo(n.href) } }} className="text-white/70 hover:text-white">{n.label}</a></li>)}
             </ul>
           </div>
           <div>

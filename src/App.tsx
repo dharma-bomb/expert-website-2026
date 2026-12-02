@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
-import { SmoothScroll, ScrollTrigger, gsap } from './lib/motion'
-import { DetailProvider } from './components/layout/Detail'
-import { Navbar } from './components/layout/Navbar'
-import { Footer } from './components/layout/Footer'
-import { Cursor } from './components/layout/Cursor'
+import { ScrollTrigger, gsap } from './lib/motion'
+import { Shell } from './components/layout/Shell'
 import { Opening } from './sections/Opening'
 import { About } from './sections/About'
 import { Products } from './sections/Products'
@@ -37,10 +34,7 @@ export default function App() {
   }, [])
 
   return (
-    <SmoothScroll>
-      <DetailProvider>
-        <Navbar />
-        <main id="main">
+    <Shell>
           <Opening />
           <About />
           <Products />
@@ -51,10 +45,6 @@ export default function App() {
           <Clients />
           <WhyExpert />
           <Contact />
-        </main>
-        <Footer />
-        <Cursor />
-      </DetailProvider>
-    </SmoothScroll>
+    </Shell>
   )
 }

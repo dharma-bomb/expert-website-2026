@@ -1,8 +1,14 @@
-// Server-side entry: renders the site to plain HTML at build time (pre-rendering).
+// Server-side entry: renders pages to plain HTML at build time (pre-rendering).
 // Used only by scripts/prerender.mjs, never shipped to the browser.
 import { renderToString } from 'react-dom/server'
-import App from './App'
+import { Page, headFor } from './Router'
+import { setPath } from './lib/route'
+import { products } from './catalog/catalog'
 
-export function render(): string {
-  return renderToString(<App />)
+/** Every page to pre-render. */
+export const paths = ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/404']
+
+export function render(path: string) {
+  setPath(path)
+  return { html: renderToString(<Page path={path} />), head: headFor(path) }
 }

@@ -1,0 +1,38 @@
+import App from './App'
+import { CatalogPage } from './pages/CatalogPage'
+import { NotFoundPage, ProductPage } from './pages/ProductPage'
+import { findProduct, moqLabel, priceLabel } from './catalog/catalog'
+import { routeFor } from './lib/route'
+import { site } from './config/site'
+
+export function Page({ path }: { path: string }) {
+  const r = routeFor(path)
+  if (r.page === 'home') return <App />
+  if (r.page === 'catalog') return <CatalogPage />
+  if (r.page === 'product') {
+    const p = findProduct(r.slug)
+    return p ? <ProductPage p={p} /> : <NotFoundPage />
+  }
+  return <NotFoundPage />
+}
+
+/** Title, description and canonical URL for each page (used when pre-rendering). */
+export function headFor(path: string): { title: string; description: string; url: string } | null {
+  const r = routeFor(path)
+  if (r.page === 'catalog') return {
+    title: `Corporate gifts catalogue | ${site.name}`,
+    description: 'Browse branded apparel, drinkware, bags and welcome kits. Minimum order quantities, price tiers and lead times on every product.',
+    url: `${site.url}/products/`,
+  }
+  if (r.page === 'product') {
+    const p = findProduct(r.slug)
+    if (!p) return null
+    return {
+      title: `${p.name} | ${p.category ?? 'Corporate gifts'} | ${site.name}`,
+      description: `${p.summary} ${moqLabel(p)}. ${priceLabel(p)}.`,
+      url: `${site.url}/products/${p.slug}/`,
+    }
+  }
+  if (r.page === 'notfound') return { title: `Page not found | ${site.name}`, description: 'Page not found.', url: `${site.url}/404` }
+  return null // home keeps the title in index.html
+}

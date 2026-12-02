@@ -4,6 +4,7 @@ import logoUrl from '../../assets/expert-logo.svg'
 import { assets } from '../../config/assets'
 import { site } from '../../config/site'
 import { gsap, useReducedMotion, useScroll } from '../../lib/motion'
+import { homeHref, isHome } from '../../lib/route'
 
 /* --------------------------------- Logo --------------------------------- */
 /** The official Expert logo (uploaded SVG), shown at its original proportions and colours. */
@@ -19,7 +20,7 @@ export function Button({ href, children, variant = 'primary', className = '', on
   const { scrollTo } = useScroll()
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.()
-    if (href.startsWith('#')) {
+    if (href.startsWith('#') && isHome()) {
       e.preventDefault()
       if (onClick) setTimeout(() => scrollTo(href), 80)
       else scrollTo(href)
@@ -33,7 +34,7 @@ export function Button({ href, children, variant = 'primary', className = '', on
     dark: 'bg-ink text-white hover:bg-black',
   }[variant]
   return (
-    <a href={href} onClick={handle} className={`${base} ${styles} ${className}`}>
+    <a href={homeHref(href)} onClick={handle} className={`${base} ${styles} ${className}`}>
       {children}
       <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
     </a>

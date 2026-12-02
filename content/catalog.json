@@ -1,0 +1,307 @@
+[
+  {
+    "sku": "SAMPLE-DW-001",
+    "slug": "steel-vacuum-bottle-750ml",
+    "name": "Steel Vacuum Bottle 750 ml",
+    "category": "Drinkware",
+    "tag": "Bestseller",
+    "summary": "Double-wall stainless steel bottle that keeps drinks hot or cold for hours.",
+    "description": "SAMPLE PRODUCT: replace with real data. A double-wall vacuum-insulated stainless steel bottle with a leak-proof lid, suited to welcome kits and everyday desk use. Laser engraving gives a permanent, premium finish.",
+    "occasions": [
+      "Employee onboarding",
+      "Client gifting",
+      "Work anniversaries"
+    ],
+    "colours": [
+      "Black",
+      "White",
+      "Steel",
+      "Navy"
+    ],
+    "branding_methods": [
+      "Laser engraving",
+      "Screen print"
+    ],
+    "specs": {
+      "Capacity": "750 ml",
+      "Material": "304 stainless steel",
+      "Insulation": "Double-wall vacuum"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 50,
+    "price_tiers": [
+      {
+        "min_qty": 50,
+        "max_qty": 199,
+        "unit_price_inr": 640,
+        "lead_time_days": 10
+      },
+      {
+        "min_qty": 200,
+        "max_qty": 499,
+        "unit_price_inr": 590,
+        "lead_time_days": 12
+      },
+      {
+        "min_qty": 500,
+        "max_qty": null,
+        "unit_price_inr": 545,
+        "lead_time_days": 15
+      }
+    ],
+    "eco": false,
+    "image": "/assets/products/bottle.webp"
+  },
+  {
+    "sku": "SAMPLE-DW-002",
+    "slug": "ceramic-coffee-mug-350ml",
+    "name": "Ceramic Coffee Mug 350 ml",
+    "category": "Drinkware",
+    "tag": null,
+    "summary": "Classic glazed ceramic mug with full-colour branding.",
+    "description": "SAMPLE PRODUCT: replace with real data. A sturdy glazed ceramic mug for desks and pantries. Sublimation printing allows full-colour logos and artwork.",
+    "occasions": [
+      "Employee onboarding",
+      "Conferences and events"
+    ],
+    "colours": [
+      "White",
+      "Black"
+    ],
+    "branding_methods": [
+      "Sublimation print"
+    ],
+    "specs": {
+      "Capacity": "350 ml",
+      "Material": "Ceramic"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 100,
+    "price_tiers": [],
+    "eco": false,
+    "image": "/assets/products/mug.webp"
+  },
+  {
+    "sku": "SAMPLE-AP-001",
+    "slug": "cotton-polo-t-shirt",
+    "name": "Cotton Polo T-shirt",
+    "category": "Apparel",
+    "tag": "Popular",
+    "summary": "220 GSM cotton pique polo with embroidered logo.",
+    "description": "SAMPLE PRODUCT: replace with real data. A breathable cotton pique polo for team uniforms, events and onboarding kits. Available in a full size run.",
+    "occasions": [
+      "Employee onboarding",
+      "Conferences and events",
+      "Annual day and awards"
+    ],
+    "colours": [
+      "Black",
+      "Navy",
+      "White",
+      "Grey melange"
+    ],
+    "branding_methods": [
+      "Embroidery",
+      "Screen print"
+    ],
+    "specs": {
+      "Fabric": "100% cotton pique",
+      "Weight": "220 GSM",
+      "Sizes": "S to 3XL"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 50,
+    "price_tiers": [
+      {
+        "min_qty": 50,
+        "max_qty": 249,
+        "unit_price_inr": 420,
+        "lead_time_days": 12
+      },
+      {
+        "min_qty": 250,
+        "max_qty": null,
+        "unit_price_inr": 385,
+        "lead_time_days": 15
+      }
+    ],
+    "eco": false,
+    "image": "/assets/solutions/uniforms-apparel.webp"
+  },
+  {
+    "sku": "SAMPLE-AP-002",
+    "slug": "organic-cotton-crew-t-shirt",
+    "name": "Organic Cotton Crew T-shirt",
+    "category": "Apparel",
+    "tag": "Eco",
+    "summary": "Soft organic cotton crew neck for events and swag.",
+    "description": "SAMPLE PRODUCT: replace with real data. A crew-neck T-shirt in certified organic cotton, a good fit for sustainability-minded events.",
+    "occasions": [
+      "Conferences and events",
+      "Employee onboarding"
+    ],
+    "colours": [
+      "White",
+      "Black",
+      "Olive"
+    ],
+    "branding_methods": [
+      "Screen print",
+      "DTF print"
+    ],
+    "specs": {
+      "Fabric": "Organic cotton",
+      "Weight": "180 GSM",
+      "Sizes": "S to 3XL"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": null,
+    "price_tiers": [],
+    "eco": true,
+    "image": null
+  },
+  {
+    "sku": "SAMPLE-BG-001",
+    "slug": "laptop-backpack-15-inch",
+    "name": "Laptop Backpack 15.6 inch",
+    "category": "Bags",
+    "tag": "Bestseller",
+    "summary": "Padded laptop backpack with organiser pockets.",
+    "description": "SAMPLE PRODUCT: replace with real data. A water-resistant backpack with a padded laptop compartment, organiser pockets and a trolley strap. A staple of joinee kits.",
+    "occasions": [
+      "Employee onboarding",
+      "Work anniversaries",
+      "Client gifting"
+    ],
+    "colours": [
+      "Black",
+      "Grey"
+    ],
+    "branding_methods": [
+      "Embroidery",
+      "Rubber patch",
+      "Screen print"
+    ],
+    "specs": {
+      "Fits": "Up to 15.6 inch laptops",
+      "Material": "Polyester, water-resistant",
+      "Capacity": "22 litres"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 25,
+    "price_tiers": [
+      {
+        "min_qty": 25,
+        "max_qty": 99,
+        "unit_price_inr": 1350,
+        "lead_time_days": 14
+      },
+      {
+        "min_qty": 100,
+        "max_qty": null,
+        "unit_price_inr": 1240,
+        "lead_time_days": 18
+      }
+    ],
+    "eco": false,
+    "image": "/assets/products/backpack.webp"
+  },
+  {
+    "sku": "SAMPLE-BG-002",
+    "slug": "canvas-tote-bag",
+    "name": "Canvas Tote Bag",
+    "category": "Bags",
+    "tag": "Eco",
+    "summary": "Heavy cotton canvas tote for events and conferences.",
+    "description": "SAMPLE PRODUCT: replace with real data. A reusable cotton canvas tote with a large print area, ideal for conference kits.",
+    "occasions": [
+      "Conferences and events",
+      "Diwali and festive"
+    ],
+    "colours": [
+      "Natural",
+      "Black"
+    ],
+    "branding_methods": [
+      "Screen print"
+    ],
+    "specs": {
+      "Material": "Cotton canvas",
+      "Size": "38 x 42 cm"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 100,
+    "price_tiers": [
+      {
+        "min_qty": 100,
+        "max_qty": null,
+        "unit_price_inr": null,
+        "lead_time_days": null
+      }
+    ],
+    "eco": true,
+    "image": null
+  },
+  {
+    "sku": "SAMPLE-KT-001",
+    "slug": "new-joiner-welcome-kit",
+    "name": "New Joiner Welcome Kit",
+    "category": "Welcome kits",
+    "tag": "Kit",
+    "summary": "Bottle, notebook, pen and T-shirt in a branded box.",
+    "description": "SAMPLE PRODUCT: replace with real data. A ready-to-brand onboarding kit: steel bottle, hard-bound notebook, metal pen and T-shirt, packed in a branded box. Contents can be swapped to fit the budget.",
+    "occasions": [
+      "Employee onboarding"
+    ],
+    "colours": [
+      "Black",
+      "White"
+    ],
+    "branding_methods": [
+      "Mixed (per item)"
+    ],
+    "specs": {
+      "Contents": "Bottle, notebook, pen, T-shirt",
+      "Packaging": "Branded rigid box"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": 25,
+    "price_tiers": [],
+    "eco": false,
+    "image": "/assets/products/welcomekit.webp"
+  },
+  {
+    "sku": "SAMPLE-KT-002",
+    "slug": "festive-gift-hamper",
+    "name": "Festive Gift Hamper",
+    "category": "Welcome kits",
+    "tag": "Seasonal",
+    "summary": "Curated festive hamper with branded packaging.",
+    "description": "SAMPLE PRODUCT: replace with real data. A curated festive hamper for Diwali and year-end gifting, with branded packaging and a personalised note.",
+    "occasions": [
+      "Diwali and festive",
+      "Client gifting"
+    ],
+    "colours": [],
+    "branding_methods": [
+      "Branded packaging",
+      "Printed note card"
+    ],
+    "specs": {
+      "Packaging": "Gift box with sleeve"
+    },
+    "hsn": null,
+    "gst_rate": null,
+    "moq": null,
+    "price_tiers": [],
+    "eco": false,
+    "image": "/assets/products/giftbox.webp"
+  }
+]

@@ -38,6 +38,7 @@ export const nav = [
   { label: 'Home', href: '#home' },
   { label: 'About', href: '#about' },
   { label: 'Solutions', href: '#solutions' },
+  { label: 'Catalogue', href: '/products/' },
   { label: 'How we work', href: '#how-we-work' },
   { label: 'Industries', href: '#industries' },
   { label: 'Contact', href: '#contact' },
