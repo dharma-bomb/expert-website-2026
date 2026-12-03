@@ -7,7 +7,7 @@ import { content as C, words } from '../content/content'
 import { Headline } from '../components/ui'
 import { useDetail } from '../components/layout/Detail'
 import { quoteList, useQuoteList } from '../catalog/quoteList'
-import { occasions } from '../catalog/catalog'
+import { findProduct, occasions } from '../catalog/catalog'
 import { registerFormFiller } from '../lib/webmcp'
 
 type Values = { name: string; company: string; email: string; phone: string; budget: string; quantity: string; interest: string; occasion: string; needBy: string; city: string; message: string; website: string }
@@ -40,6 +40,12 @@ export function Contact() {
   const items = useQuoteList()
 
   useEffect(() => { if (interest) setV((x) => ({ ...x, interest })) }, [interest])
+  // "Ask for a sample" on a product page opens /quote/?sample=SKU: start the message for them.
+  useEffect(() => {
+    const sku = new URLSearchParams(location.search).get('sample')
+    const p = sku ? findProduct(sku) : null
+    if (p) setV((x) => (x.message ? x : { ...x, message: `I'd like a sample of ${p.name} (${p.sku}) before placing a bulk order.` }))
+  }, [])
   // WebMCP: a browser AI agent may fill (never send) this form.
   useEffect(() => { registerFormFiller((f) => setV((x) => ({ ...x, ...f }))); return () => registerFormFiller(null) }, [])
 
