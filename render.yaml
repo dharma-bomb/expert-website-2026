@@ -1,0 +1,28 @@
+# Render Blueprint for expertcorporatesolutions.com (new site: pre-rendered pages + MCP server).
+# Render → New → Blueprint → pick this repository and the "prototype" branch → Apply.
+services:
+  - type: web
+    name: expert-website
+    runtime: node
+    region: singapore
+    plan: starter              # about $7/month; needed for the disk below
+    branch: prototype          # change to main at go-live
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: data
+      mountPath: /var/data     # quote backups + last good product list survive restarts and deploys
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CANONICAL_HOST     # set to www.expertcorporatesolutions.com only at go-live
+        sync: false
+      - key: ZOHO_CLIENT_ID     # Step 9 (Zoho). Leave empty for now.
+        sync: false
+      - key: ZOHO_CLIENT_SECRET
+        sync: false
+      - key: ZOHO_REFRESH_TOKEN
+        sync: false
