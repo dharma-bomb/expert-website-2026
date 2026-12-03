@@ -2,6 +2,7 @@ import App from './App'
 import { CatalogPage } from './pages/CatalogPage'
 import { NotFoundPage, ProductPage } from './pages/ProductPage'
 import { PrivacyPage, QuotePage, ThanksPage } from './pages/QuotePage'
+import { AiPage } from './pages/AiPage'
 import { findProduct, moqLabel, priceLabel } from './catalog/catalog'
 import { routeFor } from './lib/route'
 import { site } from './config/site'
@@ -13,6 +14,7 @@ export function Page({ path }: { path: string }) {
   if (r.page === 'quote') return <QuotePage />
   if (r.page === 'thanks') return <ThanksPage />
   if (r.page === 'privacy') return <PrivacyPage />
+  if (r.page === 'ai') return <AiPage />
   if (r.page === 'product') {
     const p = findProduct(r.slug)
     return p ? <ProductPage p={p} /> : <NotFoundPage />
@@ -40,6 +42,7 @@ export function headFor(path: string): { title: string; description: string; url
   if (r.page === 'quote') return { title: `Request a quote | ${site.name}`, description: 'Send us your requirement for corporate gifts, branded merchandise or welcome kits and get options, prices and lead times.', url: `${site.url}/quote/` }
   if (r.page === 'thanks') return { title: `Thank you | ${site.name}`, description: 'Your quote request has been received.', url: `${site.url}/thank-you/` }
   if (r.page === 'privacy') return { title: `Privacy Policy | ${site.name}`, description: `How ${site.name} uses the personal data you share in an enquiry or quote request.`, url: `${site.url}/privacy/` }
+  if (r.page === 'ai') return { title: `AI assistants and MCP | ${site.name}`, description: `Connect Claude, ChatGPT, Copilot or Gemini to the ${site.name} catalogue through our MCP server and send quote requests.`, url: `${site.url}/ai/` }
   if (r.page === 'notfound') return { title: `Page not found | ${site.name}`, description: 'Page not found.', url: `${site.url}/404` }
   return null // home keeps the title in index.html
 }

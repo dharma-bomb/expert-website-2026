@@ -18,6 +18,7 @@ export type Route =
   | { page: 'quote' }
   | { page: 'thanks' }
   | { page: 'privacy' }
+  | { page: 'ai' }
   | { page: 'notfound' }
 
 export function routeFor(pathname: string): Route {
@@ -27,6 +28,7 @@ export function routeFor(pathname: string): Route {
   if (p === '/quote/') return { page: 'quote' }
   if (p === '/thank-you/') return { page: 'thanks' }
   if (p === '/privacy/') return { page: 'privacy' }
+  if (p === '/ai/') return { page: 'ai' }
   const m = p.match(/^\/products\/([a-z0-9-]+)\/?$/)
   if (m) return { page: 'product', slug: m[1] }
   return { page: 'notfound' }

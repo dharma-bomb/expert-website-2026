@@ -11,6 +11,7 @@ import { Industries } from './sections/Industries'
 import { Clients } from './sections/Clients'
 import { WhyExpert } from './sections/WhyExpert'
 import { Contact } from './sections/Contact'
+import { AskAi } from './sections/AskAi'
 
 export default function App() {
   useEffect(() => {
@@ -44,6 +45,7 @@ export default function App() {
           <Industries />
           <Clients />
           <WhyExpert />
+          <AskAi />
           <Contact />
     </Shell>
   )

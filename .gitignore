@@ -7,3 +7,5 @@ tools/.tmp
 dist-preview
 view-website
 dist-ssr
+data/quotes.jsonl
+.env

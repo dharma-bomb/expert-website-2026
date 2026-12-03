@@ -22,7 +22,7 @@ done
 
 echo "Content is in the HTML (no JavaScript needed)"
 home=$(curl -s "$BASE/")
-echo "$home" | grep -q '<h1>' && ok "home has an <h1> in the HTML" || bad "home has no <h1> in the HTML"
+echo "$home" | grep -q '<h1[ >]' && ok "home has an <h1> in the HTML" || bad "home has no <h1> in the HTML"
 echo "$home" | grep -q 'application/ld+json' && ok "home has JSON-LD" || bad "home has no JSON-LD"
 echo "$home" | grep -q 'rel="canonical"' && ok "home has a canonical tag" || bad "home has no canonical tag"
 echo "$home" | grep -qi 'enable JavaScript' && bad "home still asks to enable JavaScript" || ok "no 'enable JavaScript' message"

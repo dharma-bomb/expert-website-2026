@@ -20,6 +20,7 @@ export function Footer() {
               {content.company.footerText}
             </p>
             {site.contact.email && <a href={`mailto:${site.contact.email}`} className="mt-6 inline-block text-sm text-white hover:text-orange">{site.contact.email}</a>}
+            <p className="mt-3 text-sm"><a href="/ai/" className="text-white/70 hover:text-orange">For AI assistants (MCP)</a> · <a href="/privacy/" className="text-white/70 hover:text-orange">Privacy</a></p>
           </div>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/40">Explore</p>
