@@ -12,3 +12,5 @@ export function render(path: string) {
   setPath(path)
   return { html: renderToString(<Page path={path} />), head: headFor(path) }
 }
+
+export { jsonLdFor, catalogJson, sitemapXml, robotsTxt, llmsTxt } from './seo/seo'
