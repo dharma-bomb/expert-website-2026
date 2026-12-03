@@ -10,15 +10,15 @@ function readFilter() {
   return { category: q.get('category'), occasion: q.get('occasion'), collection: q.get('collection') }
 }
 
-export function ProductCard({ p }: { p: Product }) {
+export function ProductCard({ p, eager = false }: { p: Product; eager?: boolean }) {
   return (
     <article className="group relative">
       <a href={productPath(p)} className="block">
         {p.image
-          ? <SmartImage src={img(p.image)} alt={p.name} ratio="1/1" className="rounded-2xl" imgClassName="transition-transform duration-700 ease-premium group-hover:scale-[1.04]" />
-          : <div className="grid aspect-square place-items-center rounded-2xl bg-smoke text-xs text-mist">Photo coming soon</div>}
+          ? <SmartImage src={img(p.image)} alt="" ratio="1/1" eager={eager} className="rounded-2xl" imgClassName="transition-transform duration-700 ease-premium group-hover:scale-[1.04]" />
+          : <div className="grid aspect-square place-items-center rounded-2xl bg-smoke text-xs text-graphite">Photo coming soon</div>}
         {p.tag && <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-white">{p.tag}</span>}
-        <h3 className="mt-4 font-display text-lg font-bold tracking-tight group-hover:text-orange">{p.name}</h3>
+        <h2 className="mt-4 font-display text-lg font-bold tracking-tight group-hover:text-orange">{p.name}</h2>
       </a>
       <p className="mt-1 text-sm text-graphite">{p.summary}</p>
       <p className="mt-2 text-sm font-semibold">{priceLabel(p)}</p>
@@ -64,7 +64,7 @@ export function CatalogPage() {
         </nav>
 
         {list.length
-          ? <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 lg:grid-cols-4">{list.map((p) => <ProductCard key={p.sku} p={p} />)}</div>
+          ? <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 lg:grid-cols-4">{list.map((p, i) => <ProductCard key={p.sku} p={p} eager={i < 2} />)}</div>
           : <p className="mt-12">No products match. <a href="/products/" className="text-orange underline">See all products</a> or <a href="/#contact" className="text-orange underline">tell us what you need</a>.</p>}
       </section>
     </Shell>

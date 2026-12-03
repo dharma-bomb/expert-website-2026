@@ -68,7 +68,7 @@ export function Customization() {
                   <div className="absolute inset-y-0 -ml-px w-0.5 bg-white" />
                   <div className="absolute top-1/2 -ml-6 -mt-6 grid size-12 place-items-center rounded-full bg-white text-ink shadow-lg"><MoveHorizontal className="size-5" /></div>
                 </div>
-                <span className="absolute left-4 top-4 rounded-full bg-orange px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">Branded</span>
+                <span className="absolute left-4 top-4 rounded-full bg-orange-dark px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">Branded</span>
                 <span className="absolute right-4 top-4 rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">Blank</span>
               </div>
               <label className="sr-only" htmlFor="compare-range">Compare blank and branded</label>

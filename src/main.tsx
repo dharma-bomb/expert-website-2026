@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/inter'
 import './index.css'
@@ -13,11 +13,16 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 loadSheetOverrides().finally(() =>
   import('./Router').then(({ Page }) => {
     setPath(location.pathname)
-    createRoot(document.getElementById('root')!).render(
+    const root = document.getElementById('root')!
+    const app = (
       <StrictMode>
         <Page path={location.pathname} />
-      </StrictMode>,
+      </StrictMode>
     )
+    // The page is already in the HTML (pre-rendered): hydrate it instead of rebuilding it.
+    // If something differs (e.g. live sheet edits, a filtered catalogue), React quietly re-renders that part.
+    if (root.firstElementChild) hydrateRoot(root, app, { onRecoverableError: () => {} })
+    else createRoot(root).render(app)
     setupWebMcp()
   }),
 )

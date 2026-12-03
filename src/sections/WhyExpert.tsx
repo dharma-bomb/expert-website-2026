@@ -15,15 +15,13 @@ export function WhyExpert() {
         </div>
         <ol className="border-t border-line">
           {values.map((v) => (
-            <FadeUp key={v.no}>
-              <li className="grid gap-4 border-b border-line py-9 sm:grid-cols-[72px_1fr]">
+            <FadeUp as="li" key={v.no} className="grid gap-4 border-b border-line py-9 sm:grid-cols-[72px_1fr]">
                 <img src={assets.icons[v.icon]} alt="" className="size-12" loading="lazy" />
                 <div>
                   <p className="font-display text-xs font-bold text-orange">{v.no}</p>
                   <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight">{v.title}</h3>
                   <p className="mt-2 max-w-lg text-graphite">{v.text}</p>
                 </div>
-              </li>
             </FadeUp>
           ))}
         </ol>

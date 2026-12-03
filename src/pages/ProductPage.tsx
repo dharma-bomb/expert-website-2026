@@ -29,7 +29,7 @@ export function ProductPage({ p }: { p: Product }) {
         <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
           {p.image
             ? <SmartImage src={img(p.image)} alt={p.name} ratio="1/1" eager className="rounded-3xl" />
-            : <div className="grid aspect-square place-items-center rounded-3xl bg-smoke text-sm text-mist">Photo coming soon</div>}
+            : <div className="grid aspect-square place-items-center rounded-3xl bg-smoke text-sm text-graphite">Photo coming soon</div>}
 
           <div>
             {p.tag && <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">{p.tag}</span>}
@@ -128,7 +128,7 @@ function AddToQuote({ p }: { p: Product }) {
       {belowMoq && <p className="mt-2 text-sm text-graphite">Below the minimum order of {p.moq} units. You can still ask; we will confirm what is possible.</p>}
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <button type="button" onClick={add}
-          className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-orange px-7 py-3.5 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-orange-dark">
+          className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-orange-dark px-7 py-3.5 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#a83815]">
           {added ? <Check className="size-4" aria-hidden /> : null}{added ? 'Added to quote' : 'Add to quote'}
         </button>
         <p role="status" className="text-sm">{added && <>Saved in your quote list. <a href="/quote/" className="font-semibold text-orange underline">View quote list</a></>}</p>

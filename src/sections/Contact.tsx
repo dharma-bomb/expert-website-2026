@@ -207,7 +207,7 @@ export function Contact() {
             <button
               type="submit"
               disabled={status === 'sending'}
-              className="inline-flex min-h-13 shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-orange px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-orange-dark disabled:opacity-60"
+              className="inline-flex min-h-13 shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-orange-dark px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#a83815] disabled:opacity-60"
             >
               {status === 'sending' ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
               {status === 'sending' ? 'Sending…' : 'Send enquiry'}
@@ -254,9 +254,9 @@ function Info({ icon, label, children }: { icon: ReactNode; label: string; child
   return (
     <li className="flex items-center gap-4">
       <span className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-white text-orange">{icon}</span>
-      <span>
-        <span className="block text-[11px] uppercase tracking-[0.2em] text-mist">{label}</span>
-        <span className="text-ink">{children}</span>
+      <span className="min-w-0">
+        <span className="block text-[11px] uppercase tracking-[0.2em] text-graphite">{label}</span>
+        <span className="text-ink [overflow-wrap:anywhere]">{children}</span>
       </span>
     </li>
   )

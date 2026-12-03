@@ -29,7 +29,7 @@ export function Button({ href, children, variant = 'primary', className = '', on
   }
   const base = 'group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-7 py-3.5 font-display text-[13px] font-bold uppercase tracking-[0.12em] transition-colors duration-300'
   const styles = {
-    primary: 'bg-orange text-white hover:bg-orange-dark',
+    primary: 'bg-orange-dark text-white hover:bg-[#a83815]',
     ghost: 'border border-ink/15 bg-white text-ink hover:border-ink',
     dark: 'bg-ink text-white hover:bg-black',
   }[variant]
@@ -44,13 +44,14 @@ export function Button({ href, children, variant = 'primary', className = '', on
 /* -------------------------------- Smart image -------------------------------- */
 export function SmartImage({ src, alt, className = '', imgClassName = '', ratio, eager, ...rest }:
   { src: string; alt: string; className?: string; imgClassName?: string; ratio?: string; eager?: boolean } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'>) {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>(src ? 'loading' : 'error')
+  // Pre-rendered HTML shows images straight away (no JavaScript needed); the fade-in is a browser-only extra.
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>(!src ? 'error' : typeof window === 'undefined' || eager ? 'ok' : 'loading')
   const ref = useRef<HTMLImageElement>(null)
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setState('ok') }, [])
   return (
     <div className={`relative overflow-hidden bg-smoke ${className}`} style={ratio ? { aspectRatio: ratio } : undefined}>
       {state !== 'error' && (
-        <img ref={ref} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async"
+        <img ref={ref} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined}
           onLoad={() => setState('ok')} onError={() => setState('error')}
           className={`h-full w-full object-cover transition-opacity duration-700 ${state === 'ok' ? 'opacity-100' : 'opacity-0'} ${imgClassName}`} {...rest} />
       )}
@@ -122,8 +123,8 @@ export function FlyIn({ children, index = 0, className = '', distance = 1 }: { c
   return <div ref={ref} className={`will-change-transform ${className}`}>{children}</div>
 }
 
-export function FadeUp({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null)
+export function FadeUp({ children, className = '', delay = 0, as: Tag = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'li' }) {
+  const ref = useRef<HTMLElement>(null)
   const reduced = useReducedMotion()
   useLayoutEffect(() => {
     if (reduced || !ref.current) return
@@ -133,7 +134,8 @@ export function FadeUp({ children, className = '', delay = 0 }: { children: Reac
     })
     return () => { t.scrollTrigger?.kill(); t.kill() }
   }, [reduced, delay])
-  return <div ref={ref} className={className}>{children}</div>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return <Tag ref={ref as any} className={className}>{children}</Tag>
 }
 
 export function SectionHead({ eyebrow, title, highlight, aside, id }: { eyebrow: string; title: string; highlight?: string[]; aside?: ReactNode; id: string }) {

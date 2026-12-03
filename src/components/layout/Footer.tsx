@@ -23,13 +23,13 @@ export function Footer() {
             <p className="mt-3 text-sm"><a href="/ai/" className="text-white/70 hover:text-orange">For AI assistants (MCP)</a> · <a href="/privacy/" className="text-white/70 hover:text-orange">Privacy</a></p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/40">Explore</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/60">Explore</p>
             <ul className="mt-5 space-y-2.5 text-sm">
               {nav.map((n) => <li key={n.href}><a href={homeHref(n.href)} onClick={(e) => { if (n.href.startsWith('#') && isHome()) { e.preventDefault(); scrollTo(n.href) } }} className="text-white/70 hover:text-white">{n.label}</a></li>)}
             </ul>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/40">Solutions</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/60">Solutions</p>
             <ul className="mt-5 space-y-2.5 text-sm">
               {solutions.slice(0, 6).map((s) => <li key={s.id}><a href={`#solution-${s.id}`} onClick={(e) => { e.preventDefault(); open(s.id) }} className="text-white/70 hover:text-white">{s.title}</a></li>)}
             </ul>

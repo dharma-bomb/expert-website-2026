@@ -56,9 +56,9 @@ export function Navbar() {
 
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-orange focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-orange-dark focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
       <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${solid || open ? 'border-b border-line bg-white/90 backdrop-blur-xl' : 'border-b border-transparent bg-white/0'}`}>
-        <nav aria-label="Primary" className="shell flex h-18 items-center justify-between gap-6">
+        <nav aria-label="Primary" className="shell flex h-18 items-center justify-between gap-3 sm:gap-6">
           <a href={homeHref('#home')} onClick={(e) => { e.preventDefault(); go('#home') }} aria-label={`${site.name} — home`} className="shrink-0">
             <Logo className="h-7 sm:h-8" />
           </a>
@@ -77,7 +77,7 @@ export function Navbar() {
             <a href="/quote/" aria-label={`Quote list, ${quoteCount} item${quoteCount === 1 ? '' : 's'}`}
               className="relative grid size-12 place-items-center rounded-full border border-line text-ink transition-colors hover:border-ink">
               <ClipboardList className="size-5" aria-hidden />
-              {quoteCount > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-orange px-1 text-[11px] font-bold text-white">{quoteCount}</span>}
+              {quoteCount > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-orange-dark px-1 text-[11px] font-bold text-white">{quoteCount}</span>}
             </a>
             <Button href="#contact" className="!hidden !min-h-11 !px-5 !py-2.5 sm:!inline-flex">Start a Project</Button>
             <button className="grid size-12 place-items-center rounded-full border border-line lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>

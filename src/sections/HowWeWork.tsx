@@ -64,7 +64,7 @@ export function HowWeWork() {
                 </div>
                 <div data-node={i} className={`relative z-10 grid size-[104px] place-items-center rounded-full border-2 bg-white ${i === steps.length - 1 ? 'border-orange' : 'border-ink'}`}>
                   <Icon className="size-8 text-ink" strokeWidth={1.6} aria-hidden />
-                  <span className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full bg-orange font-display text-xs font-bold text-white">{s.no}</span>
+                  <span className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full bg-orange-dark font-display text-xs font-bold text-white">{s.no}</span>
                 </div>
                 <div data-step-text={i} className={`flex h-36 w-full max-w-[220px] flex-col items-center px-2 pt-6 ${above ? 'invisible' : ''}`}>
                   {!above && <StepText title={s.title} text={s.text} />}
@@ -82,16 +82,17 @@ export function HowWeWork() {
         </ol>
 
         {/* mobile / tablet: vertical timeline */}
-        <ol data-v-list className="relative mt-10 space-y-8 pl-20 lg:hidden" aria-label="Our process">
+        <div data-v-list className="relative mt-10 lg:hidden">
           <span aria-hidden className="absolute bottom-6 left-[31px] top-6 w-2.5 rounded-full bg-[#e6e6e9]" />
           <span aria-hidden data-v-line className="absolute bottom-6 left-[35px] top-6 w-0.5 origin-top" style={{ backgroundImage: 'repeating-linear-gradient(#E85222 0 10px, transparent 10px 18px)' }} />
+        <ol className="relative space-y-8 pl-20" aria-label="Our process">
           {steps.map((s, i) => {
             const Icon = icons[s.icon]
             return (
               <li key={s.no} className="relative min-h-16">
                 <div className={`absolute -left-20 top-0 grid size-16 place-items-center rounded-full border-2 bg-white ${i === steps.length - 1 ? 'border-orange' : 'border-ink'}`}>
                   <Icon className="size-6" strokeWidth={1.6} aria-hidden />
-                  <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-orange text-[10px] font-bold text-white">{s.no}</span>
+                  <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-orange-dark text-[10px] font-bold text-white">{s.no}</span>
                 </div>
                 <h3 data-reveal className="pt-1 font-display text-xl font-bold tracking-tight">{s.title}</h3>
                 <p data-reveal className="mt-1 text-graphite">{s.text}</p>
@@ -99,6 +100,7 @@ export function HowWeWork() {
             )
           })}
         </ol>
+        </div>
       </div>
     </section>
   )

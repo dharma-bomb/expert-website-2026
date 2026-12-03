@@ -4,6 +4,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import zlib from 'node:zlib'
 import { ROOT } from './catalog.mjs'
 import { handleMcp, isQuoteCall } from './mcp.mjs'
 import { submitQuote, validateQuote } from './leads.mjs'
@@ -123,12 +124,37 @@ function staticRoute(req, res, url) {
   }
   const ext = path.extname(hit.file).toLowerCase()
   const hashed = /[-.][A-Za-z0-9_-]{8}\.(js|css|woff2|svg|png|jpg|webp)$/.test(hit.file) && hit.file.includes(`${path.sep}assets${path.sep}`)
+  const encoding = compressible(ext) ? pickEncoding(req) : null
   res.writeHead(200, {
+    ...(encoding && { 'Content-Encoding': encoding }),
+    Vary: 'Accept-Encoding',
     'Content-Type': TYPES[ext] || 'application/octet-stream',
     'Cache-Control': ext === '.html' ? 'no-cache' : hashed ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
   })
   if (req.method === 'HEAD') return res.end()
-  fs.createReadStream(hit.file).pipe(res)
+  if (!encoding) return fs.createReadStream(hit.file).pipe(res)
+  res.end(compressed(hit.file, encoding))
+}
+
+// ---------- compression (text files only; cached in memory per file version) ----------
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.txt', '.xml', '.svg'])
+const compressible = (ext) => COMPRESSIBLE.has(ext)
+function pickEncoding(req) {
+  const ae = String(req.headers['accept-encoding'] || '')
+  return /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null
+}
+const zcache = new Map()
+function compressed(file, enc) {
+  const mtime = fs.statSync(file).mtimeMs
+  const key = `${enc}:${file}`
+  const hit = zcache.get(key)
+  if (hit && hit.mtime === mtime) return hit.buf
+  const raw = fs.readFileSync(file)
+  const buf = enc === 'br'
+    ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } })
+    : zlib.gzipSync(raw, { level: 9 })
+  zcache.set(key, { mtime, buf })
+  return buf
 }
 
 export async function handler(req, res) {

@@ -34,7 +34,7 @@
   .eyebrow::before { content: ''; @apply h-px w-7 bg-orange; }
   .display { @apply font-display font-extrabold leading-[0.98] tracking-[-0.035em] text-ink; text-wrap: balance; }
   .h-lg { font-size: clamp(2.3rem, 5.6vw, 5rem); }
-  .h-md { font-size: clamp(2rem, 4.2vw, 3.6rem); }
+  .h-md { font-size: clamp(1.85rem, 4.2vw, 3.6rem); overflow-wrap: break-word; }
   .lead { @apply max-w-xl text-base leading-relaxed text-graphite sm:text-lg; }
   .field {
     @apply w-full rounded-xl border border-line bg-white px-4 py-3.5 text-base text-ink placeholder:text-mist transition-colors duration-300 outline-none;

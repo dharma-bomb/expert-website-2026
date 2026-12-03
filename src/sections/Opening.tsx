@@ -52,6 +52,7 @@ export function Opening() {
     let count = 0
     let next = 0
     const PARALLEL = 6
+    const go = { started: false }
     const loadOne = () => {
       if (cancelled || next >= order.length) return
       const i = order[next++]
@@ -64,13 +65,24 @@ export function Opening() {
         if (i === 0) setFirstReady(true)
         if (count % 20 === 0 || count === n) setLoaded(count)
         if (Math.abs(i - current.current) < 6) draw()
-        loadOne()
+        if (go.started) loadOne()
       }
-      img.onerror = () => loadOne()
+      img.onerror = () => { if (go.started) loadOne() }
       img.src = `${dir}f${String(i * sequence.step + 1).padStart(3, '0')}.webp`
     }
-    for (let k = 0; k < PARALLEL; k++) loadOne()
-    return () => { cancelled = true }
+    // Frame 0 now; the other frames (several MB) only once the visitor interacts or the page has settled,
+    // so they never compete with the first paint.
+    loadOne()
+    const startAll = () => {
+      if (go.started || cancelled) return
+      go.started = true
+      for (const ev of EVENTS) window.removeEventListener(ev, startAll)
+      for (let k = 0; k < PARALLEL; k++) loadOne()
+    }
+    const EVENTS = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const ev of EVENTS) window.addEventListener(ev, startAll, { passive: true, once: true })
+    const timer = window.setTimeout(startAll, 8000)
+    return () => { cancelled = true; clearTimeout(timer); for (const ev of EVENTS) window.removeEventListener(ev, startAll) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
