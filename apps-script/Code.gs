@@ -5,6 +5,8 @@
  *  • doPost  → saves contact-form enquiries into "Sheet1" (your existing columns).
  *  • doGet ?action=content → sends the "Website Content" tab to the website, so text and
  *    images typed there show on the site within about a minute.
+ *  • doGet ?action=catalog → sends the products in the "Catalogue" tab (rows with
+ *    "Show on website" = Yes) to the website and its AI-assistant (MCP) server.
  *
  * ONE-TIME SETUP (Extensions → Apps Script, paste this whole file over the old code, Save):
  *   1. Choose  setupContentTab  in the function list → ▶ Run → allow access.
@@ -15,6 +17,7 @@
 const SHEET_ID = '1pO4Pc5DlVWNfu015C2aY0zjzMysC0m2K25S74lHI4Iw';
 const ENQUIRY_TAB = 'Sheet1';
 const CONTENT_TAB = 'Website Content';
+const CATALOG_TAB = 'Catalogue';
 const TEMPLATE_ID = '1131aJ4BWdeu0G-aiF4ruEPXrVMAX3X9UYl6sL5-7Da4'; // "Expert Website Content" (rows are copied from here once)
 const NOTIFY_EMAIL = '';   // optional: an email address to notify on each new enquiry
 
@@ -24,6 +27,43 @@ const QUANTITIES = ['Minimum 100', '100 – 500', '500 – 1,000', 'Above 1,000'
 function book_() { return SpreadsheetApp.openById(SHEET_ID); }
 function norm_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+
+/** Ensure CRM metadata columns exist and return their 1-based column numbers. */
+function ensureCrmColumns_(sh) {
+  const required = ['Lead ID', 'Status', 'Lead Value (₹)', 'Salesperson', 'Next Follow-up',
+                    'Last Note', 'Artwork', 'Updated By', 'Updated At', 'Source'];
+  let last = Math.max(1, sh.getLastColumn());
+  let heads = sh.getRange(1, 1, 1, last).getValues()[0];
+  const find = function (name) {
+    const target = norm_(name);
+    for (let i = 0; i < heads.length; i++) if (norm_(heads[i]) === target) return i + 1;
+    return 0;
+  };
+  required.forEach(function (name) {
+    if (!find(name)) {
+      last++;
+      sh.getRange(1, last).setValue(name).setFontWeight('bold');
+      heads.push(name);
+    }
+  });
+  const out = {};
+  required.forEach(function (name) { out[norm_(name)] = find(name); });
+  return out;
+}
+
+/** Generate a unique EXP-0001 style ID while doPost holds the script lock. */
+function nextLeadId_(sh, idCol) {
+  const lastRow = sh.getLastRow();
+  let max = 0;
+  if (lastRow >= 2) {
+    sh.getRange(2, idCol, lastRow - 1, 1).getDisplayValues().forEach(function (r) {
+      const m = String(r[0] || '').match(/(\d+)$/);
+      if (m) max = Math.max(max, Number(m[1]));
+    });
+  }
+  return 'EXP-' + ('000' + (max + 1)).slice(-4);
+}
 
 /* ------------------------------------------------------------------ enquiries */
 function doPost(e) {
@@ -65,7 +105,7 @@ function doPost(e) {
       if (row.name.length < 2 || row.company.length < 2) return json({ result: 'error', error: 'missing_fields' });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(row.email)) return json({ result: 'error', error: 'invalid_email' });
       if (row.phone.replace(/\D/g, '').length < 8) return json({ result: 'error', error: 'invalid_phone' });
-      if (BUDGETS.indexOf(row.budget) < 0 || QUANTITIES.indexOf(row.quantity) < 0) return json({ result: 'error', error: 'invalid_choice' });
+      if ((row.budget && BUDGETS.indexOf(row.budget) < 0) || (row.quantity && QUANTITIES.indexOf(row.quantity) < 0)) return json({ result: 'error', error: 'invalid_choice' });
     } else if (!row.email && !row.phone) {
       return json({ result: 'error', error: 'missing_fields' });
     }
@@ -73,20 +113,24 @@ function doPost(e) {
     // --- write into your existing columns, matched by heading -----------------
     lock.waitLock(10000);
     const sh = book_().getSheetByName(ENQUIRY_TAB);
-    const heads = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+    if (!sh) throw new Error('Missing enquiry sheet: ' + ENQUIRY_TAB);
+    const crm = ensureCrmColumns_(sh);
     const r = sh.getLastRow() + 1;
+    const leadId = nextLeadId_(sh, crm.leadid);
     const map = {
       timestamp: new Date(), name: row.name, companyname: row.company, company: row.company, email: row.email,
       phonenumber: row.phone, phone: row.phone, giftingneeds: row.needs, interestedin: row.needs,
       budget: row.budget, quantity: row.quantity, requirementmessage: row.message, message: row.message,
+      leadid: leadId, status: 'New', source: 'Website'
     };
+    const heads = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     const seen = {};
     heads.forEach(function (h, i) {
       const n = norm_(h);
-      if (!n) return;
+      if (!n || seen[n]) return;
       let v;
-      if (!seen[n] && map[n] !== undefined) v = map[n];           // first column with this name
-      else if (byNorm[n] !== undefined && !seen[n]) v = clean(byNorm[n], 500);
+      if (map[n] !== undefined) v = map[n];
+      else if (byNorm[n] !== undefined) v = clean(byNorm[n], 500);
       seen[n] = true;
       if (v !== undefined && v !== '') sh.getRange(r, i + 1).setValue(v);
     });
@@ -95,7 +139,7 @@ function doPost(e) {
     if (NOTIFY_EMAIL) {
       MailApp.sendEmail(NOTIFY_EMAIL, 'New website enquiry — ' + (row.company || row.name),
         ['Name: ' + row.name, 'Company: ' + row.company, 'Email: ' + row.email, 'Phone: ' + row.phone,
-         'Gifting needs: ' + row.needs, 'Budget: ' + row.budget, 'Quantity: ' + row.quantity, 'Message: ' + row.message].join('\n'));
+         'Gifting needs: ' + row.needs, 'Lead ID: ' + leadId, 'Source: Website', 'Budget: ' + row.budget, 'Quantity: ' + row.quantity, 'Message: ' + row.message].join('\n'));
     }
     return json({ result: 'success' });
   } catch (err) {
@@ -108,6 +152,7 @@ function doPost(e) {
 /* ------------------------------------------------------------------ live content */
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
+  if (action === 'catalog') return catalog_();
   if (action !== 'content') return json({ ok: true, service: 'expert-website' });
 
   const cache = CacheService.getScriptCache();
@@ -135,6 +180,48 @@ function doGet(e) {
     return json({ result: 'error', error: 'content_unavailable' });
   }
 }
+
+/* ------------------------------------------------------------------ product catalogue */
+/* Same format as the admin panel's Products page (see Admin.gs). Unknown values stay null. */
+function list_(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
+function num_(v) { const s = String(v == null ? '' : v).replace(/[₹,\s]/g, ''); if (s === '' || /request/i.test(s)) return null; const n = Number(s); return isFinite(n) ? n : null; }
+function slug_(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
+function catalog_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('catalog');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  try {
+    const sh = book_().getSheetByName(CATALOG_TAB);
+    const products = [];
+    if (sh && sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 19).getValues().forEach(function (r) {
+        const sku = String(r[0]).trim(), name = String(r[2]).trim();
+        if (!sku || !name || /^(no|false|0)$/i.test(String(r[18]))) return;
+        const specs = {};
+        String(r[11] || '').split('\n').forEach(function (line) { const i = line.indexOf(':'); if (i > 0) specs[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
+        const tiers = String(r[15] || '').split('\n').map(function (line) {
+          const p = line.split('|').map(function (x) { return x.trim(); });
+          const q = (p[0] || '').replace(/\s/g, '').match(/^(\d+)(?:-(\d+)|\+)?$/);
+          return q ? { min_qty: +q[1], max_qty: q[2] ? +q[2] : null, unit_price_inr: num_(p[1]), lead_time_days: num_(p[2]) } : null;
+        }).filter(Boolean);
+        products.push({
+          sku: sku, slug: slug_(r[1] || name), name: name, category: String(r[3]).trim() || null,
+          collections: list_(r[4]).map(slug_), tag: String(r[5]).trim() || null, summary: String(r[6] || ''), description: String(r[7] || ''),
+          occasions: list_(r[8]), colours: list_(r[9]), branding_methods: list_(r[10]), specs: specs,
+          hsn: String(r[12]).trim() || null, gst_rate: num_(r[13]), moq: num_(r[14]), price_tiers: tiers,
+          eco: /^(yes|true|1)$/i.test(String(r[16])), image: String(r[17]).trim() || null,
+        });
+      });
+    }
+    const out = JSON.stringify({ result: 'success', count: products.length, products: products });
+    if (out.length < 90000) cache.put('catalog', out, 60);   // changes show within about a minute
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return json({ result: 'error', error: 'catalog_unavailable' });
+  }
+}
+/** Check that the website can read the products. */
+function testCatalog() { Logger.log(catalog_().getContent()); }
 
 /** Run once: adds the "Website Content" tab with every editable text/image of the site. */
 function setupContentTab() {

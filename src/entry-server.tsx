@@ -3,10 +3,12 @@
 import { renderToString } from 'react-dom/server'
 import { Page, headFor } from './Router'
 import { setPath } from './lib/route'
-import { products } from './catalog/catalog'
+import { products, setProducts } from './catalog/catalog'
 
-/** Every page to pre-render. */
-export const paths = ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/quote/', '/thank-you/', '/privacy/', '/ai/', '/404']
+/** Every page to pre-render (call after setProducts). */
+export const pathsFor = () => ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/quote/', '/thank-you/', '/privacy/', '/ai/', '/404']
+export { setProducts }
+export const currentProducts = () => products
 
 export function render(path: string) {
   setPath(path)

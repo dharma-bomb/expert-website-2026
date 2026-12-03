@@ -2,6 +2,7 @@
 // The data files are re-read on every call, so edits go live without a restart.
 import fs from 'node:fs'
 import path from 'node:path'
+import { readLive } from './sheetCatalog.mjs'
 
 export const ROOT = path.resolve(import.meta.dirname, '..')
 const CONTENT = path.join(ROOT, 'content')
@@ -9,8 +10,9 @@ export const SITE_URL = 'https://www.expertcorporatesolutions.com'
 
 const read = (name) => JSON.parse(fs.readFileSync(path.join(CONTENT, name), 'utf8'))
 
+/** Products from the admin panel (last good copy), or content/catalog.json if there are none yet. */
 export function loadProducts() {
-  return read('catalog.json').map((p) => ({
+  return (readLive() || read('catalog.json')).map((p) => ({
     ...p,
     collections: p.collections || [], occasions: p.occasions || [], colours: p.colours || [],
     branding_methods: p.branding_methods || [], specs: p.specs || {}, price_tiers: p.price_tiers || [],
@@ -19,6 +21,14 @@ export function loadProducts() {
 }
 export const loadCollections = () => read('collections.json')
 export const loadCompany = () => read('company.json')
+
+/** Drive links -> a direct image address; site paths -> full URL. */
+export function imageUrl(p) {
+  if (!p) return null
+  const d = String(p).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/)
+  if (d) return `https://lh3.googleusercontent.com/d/${d[1]}=w1200`
+  return /^https?:/.test(p) ? p : SITE_URL + p
+}
 
 export const slugify = (s) => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -42,7 +52,7 @@ export function tierFor(p, qty) {
 /** Product as returned to AI assistants and in /catalog.json. Unknown stays null. */
 export function publicProduct(p) {
   return {
-    sku: p.sku, slug: p.slug, name: p.name, url: `${SITE_URL}/products/${p.slug}/`, image: p.image ? SITE_URL + p.image : null,
+    sku: p.sku, slug: p.slug, name: p.name, url: `${SITE_URL}/products/${p.slug}/`, image: imageUrl(p.image),
     category: p.category ?? null, collections: p.collections, tag: p.tag ?? null, summary: p.summary ?? '', description: p.description ?? '',
     occasions: p.occasions, colours: p.colours, branding_methods: p.branding_methods, specs: p.specs,
     hsn: p.hsn ?? null, gst_rate: p.gst_rate ?? null,

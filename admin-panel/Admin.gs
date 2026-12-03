@@ -1,30 +1,35 @@
 /**
- * EXPERT ADMIN — staff panel for leads and website content
- * ---------------------------------------------------------------------------
- * A separate Apps Script project (not the one that receives the website form).
- * Staff sign in with their @expertcorporatesolutions.com Google account.
+ * EXPERT ADMIN — data service for the admin panel at expertcorporatesolutions.com/admin
+ * ---------------------------------------------------------------------------------
+ * The panel page lives on your website. It talks to this script, which reads and writes
+ * your "New Expert website" Google Sheet and Drive. Staff log in with email + password
+ * (set on the Team page) — no Google sign-in needed, so it works in any browser.
  *
- *  • Leads      — every enquiry from the website form (tab "Sheet1"): status, value,
- *                 salesperson, next follow-up, notes, artwork files (saved to Drive).
- *  • Website    — edit the new website's text and images ("Website Content" tab).
- *  • Team       — who can sign in, and whether they are Admin or Sales.
- *
- * SETUP: see ADMIN-PANEL-SETUP.md (paste Admin.gs + Index.html, run setupAdmin, deploy).
+ * DEPLOY:  Deploy → Manage deployments → ✎ → Execute as: Me · Who has access: Anyone
+ *          → Version: New version → Deploy.   (Anyone = the page can reach it; every
+ *          request still needs a valid login.)
+ * FIRST LOGIN: run  setupAdmin  once — the log shows your email and a temporary password.
+ * PRODUCTS: the Products page keeps the "Catalogue" tab (one row per product). Only Admins can edit it.
  */
 const SHEET_ID = '1pO4Pc5DlVWNfu015C2aY0zjzMysC0m2K25S74lHI4Iw';   // "New Expert website"
 const LEADS_TAB = 'Sheet1';
 const TEAM_TAB = 'Team';
 const ACTIVITY_TAB = 'Lead Activity';
 const CONTENT_TAB = 'Website Content';
-const SITE_URL = 'https://www.expertcorporatesolutions.com/';      // used only to preview current images
+const CATALOG_TAB = 'Catalogue';            // products shown on the website and to AI assistants
+const ADMIN_URL = 'https://www.expertcorporatesolutions.com/admin/';
+const SITE_URL = 'https://www.expertcorporatesolutions.com/';
 const ARTWORK_FOLDER = 'Expert Admin – Lead Artwork';
 const IMAGES_FOLDER = 'Expert Website – Images';
-const MAX_UPLOAD_MB = 20;
-const NOTIFY_ON_ASSIGN = true;          // email a salesperson when a lead is assigned to them
+const MAX_UPLOAD_MB = 10;
+const SESSION_HOURS = 6;                  // you stay logged in this long after your last action
+const NOTIFY_ON_ASSIGN = true;            // email a salesperson when a lead is assigned to them
 
 const STATUSES = ['New', 'Contacted', 'Requirement understood', 'Options sent', 'Quotation sent', 'Negotiation', 'Won', 'Lost'];
 const CLOSED = ['Won', 'Lost'];
-const CRM_COLS = ['Lead ID', 'Status', 'Lead Value (₹)', 'Salesperson', 'Next Follow-up', 'Last Note', 'Artwork', 'Updated By', 'Updated At'];
+const SOURCES = ['Website', 'Phone call', 'WhatsApp', 'Email', 'Referral', 'Meta ads', 'LinkedIn', 'Walk-in', 'Existing customer', 'Other'];
+const CRM_COLS = ['Lead ID', 'Status', 'Lead Value (₹)', 'Salesperson', 'Next Follow-up', 'Last Note', 'Artwork', 'Updated By', 'Updated At', 'Source'];
+const TEAM_HEAD = ['Email', 'Name', 'Role', 'Active', 'Password (do not edit)'];
 
 /* =========================================================== helpers */
 function book_() { return SpreadsheetApp.openById(SHEET_ID); }
@@ -33,7 +38,7 @@ function tz_() { return Session.getScriptTimeZone() || 'Asia/Kolkata'; }
 function ymd_(d) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, tz_(), 'yyyy-MM-dd') : ''; }
 function iso_(d) { return d instanceof Date && !isNaN(d) ? d.toISOString() : (d ? String(d) : ''); }
 function clean_(v, n) { return String(v == null ? '' : v).replace(/^[=+\-@]/, "'$&").trim().slice(0, n || 500); }
-function slug_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function sheet_(name, headers) {
   const ss = book_();
@@ -48,58 +53,128 @@ function sheet_(name, headers) {
   return sh;
 }
 
-/* =========================================================== who is signed in */
-function readTeam_() {
-  const sh = sheet_(TEAM_TAB, ['Email', 'Name', 'Role', 'Active']);
-  const rows = sh.getDataRange().getValues().slice(1);
-  return rows.filter(function (r) { return r[0]; }).map(function (r) {
+/* =========================================================== passwords & sessions */
+function hash_(salt, pw) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function makeHash_(pw) { const salt = Utilities.getUuid().replace(/-/g, ''); return salt + '$' + hash_(salt, pw); }
+function checkHash_(stored, pw) {
+  const p = String(stored || '').split('$');
+  return p.length === 2 && hash_(p[0], pw) === p[1];
+}
+function tempPassword_() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let s = ''; for (var i = 0; i < 10; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+function teamSheet_() {
+  const sh = sheet_(TEAM_TAB, TEAM_HEAD);
+  if (String(sh.getRange(1, 5).getValue()) === '') sh.getRange(1, 5).setValue(TEAM_HEAD[4]).setFontWeight('bold');
+  return sh;
+}
+function readTeamRaw_() {
+  const sh = teamSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 5).getValues().map(function (r, i) {
     return {
-      email: String(r[0]).trim().toLowerCase(), name: String(r[1] || r[0]).trim(),
+      row: i + 2, email: String(r[0]).trim().toLowerCase(), name: String(r[1] || r[0]).trim(),
       role: String(r[2] || 'Sales').trim() === 'Admin' ? 'Admin' : 'Sales',
-      active: !(r[3] === false || /^(no|false|0)$/i.test(String(r[3]))),
+      active: !(r[3] === false || /^(no|false|0)$/i.test(String(r[3]))), hash: String(r[4] || ''),
     };
-  });
+  }).filter(function (t) { return t.email; });
 }
-function me_() {
-  const email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (!email) return null;
-  const m = readTeam_().filter(function (t) { return t.email === email && t.active; })[0];
-  return m || null;
+function readTeam_() {
+  return readTeamRaw_().map(function (t) { return { email: t.email, name: t.name, role: t.role, active: t.active, hasPassword: !!t.hash }; });
 }
+
+let CURRENT = null;          // the logged-in team member for this request
+function me_() { return CURRENT; }
 function require_(role) {
   const m = me_();
-  if (!m) throw new Error('You do not have access. Ask an Admin to add your email on the Team page.');
+  if (!m) throw new Error('SESSION');
   if (role === 'Admin' && m.role !== 'Admin') throw new Error('Only Admins can do this.');
   return m;
 }
 
-/* =========================================================== web app */
-function doGet() {
-  const m = me_();
-  if (!m) {
-    const email = Session.getActiveUser().getEmail() || 'your account';
-    return HtmlService.createHtmlOutput(
-      '<div style="font-family:Inter,Arial,sans-serif;max-width:440px;margin:15vh auto;padding:32px;border:1px solid #e5e5e5;border-radius:20px">' +
-      '<p style="color:#e85222;font-weight:700;letter-spacing:.2em;font-size:11px">EXPERT ADMIN</p>' +
-      '<h2 style="margin:8px 0 12px">No access yet</h2><p style="color:#555;line-height:1.6">You are signed in as <b>' +
-      String(email).replace(/[<>&"]/g, '') + '</b>. Ask an Admin to add this email on the <b>Team</b> page of the admin panel.</p></div>')
-      .setTitle('Expert Admin');
+function login_(email, pw) {
+  email = String(email || '').trim().toLowerCase();
+  const cache = CacheService.getScriptCache();
+  const tries = Number(cache.get('fail:' + email) || 0);
+  if (tries >= 5) throw new Error('Too many wrong attempts. Please wait 10 minutes and try again.');
+  const t = readTeamRaw_().filter(function (x) { return x.email === email; })[0];
+  if (!t || !t.active || !t.hash || !checkHash_(t.hash, String(pw || ''))) {
+    cache.put('fail:' + email, String(tries + 1), 600);
+    Utilities.sleep(600);
+    throw new Error('Wrong email or password.');
   }
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Expert Admin')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  cache.remove('fail:' + email);
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  cache.put('s:' + token, t.email, SESSION_HOURS * 3600);
+  return { token: token, name: t.name };
 }
+function session_(token) {
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const cache = CacheService.getScriptCache();
+  const email = cache.get('s:' + token);
+  if (!email) return null;
+  const t = readTeamRaw_().filter(function (x) { return x.email === email && x.active; })[0];
+  if (!t) { cache.remove('s:' + token); return null; }
+  cache.put('s:' + token, email, SESSION_HOURS * 3600);   // keep the session alive while in use
+  return { email: t.email, name: t.name, role: t.role };
+}
+
+/* =========================================================== the API the admin page calls */
+const API = {
+  bootstrap: function () { return api_bootstrap(); },
+  updateLead: function (id, patch) { return api_updateLead(id, patch); },
+  createLead: function (lead) { return api_createLead(lead); },
+  addNote: function (id, text) { return api_addNote(id, text); },
+  activity: function (id) { return api_activity(id); },
+  uploadArtwork: function (id, file) { return api_uploadArtwork(id, file); },
+  content: function () { return api_content(); },
+  saveContent: function (changes) { return api_saveContent(changes); },
+  uploadImage: function (file) { return api_uploadImage(file); },
+  team: function () { return api_team(); },
+  saveTeam: function (rows) { return api_saveTeam(rows); },
+  changePassword: function (oldPw, newPw) { return api_changePassword(oldPw, newPw); },
+  logout: function () { return true; },
+  products: function () { return api_products(); },
+  saveProduct: function (p) { return api_saveProduct(p); },
+  deleteProduct: function (sku) { return api_deleteProduct(sku); },
+};
+
+function doPost(e) {
+  let req = {};
+  try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (_) { return json_({ error: 'Bad request' }); }
+  const lock = LockService.getScriptLock();
+  try {
+    if (req.fn === 'login') return json_({ ok: login_(req.email, req.password) });
+    CURRENT = session_(req.token);
+    if (!CURRENT) return json_({ error: 'SESSION' });
+    if (req.fn === 'logout') { CacheService.getScriptCache().remove('s:' + req.token); return json_({ ok: true }); }
+    const fn = API[req.fn];
+    if (!fn) return json_({ error: 'Unknown action' });
+    lock.waitLock(20000);
+    return json_({ ok: fn.apply(null, Array.isArray(req.args) ? req.args : []) });
+  } catch (err) {
+    return json_({ error: String(err && err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+    CURRENT = null;
+  }
+}
+function doGet() { return json_({ ok: true, service: 'expert-admin', panel: ADMIN_URL }); }
 
 /* =========================================================== leads */
 function leadsSheet_() {
   const sh = book_().getSheetByName(LEADS_TAB);
   if (!sh) throw new Error('Tab "' + LEADS_TAB + '" not found.');
-  // make sure the follow-up columns exist (added once, to the right of your columns)
   const lastCol = Math.max(1, sh.getLastColumn());
   const heads = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(norm_);
   const missing = CRM_COLS.filter(function (c) { return heads.indexOf(norm_(c)) < 0; });
-  if (missing.length) {
-    sh.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#fff4ee');
-  }
+  if (missing.length) sh.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#fff4ee');
   return sh;
 }
 function cols_(sh) {
@@ -108,21 +183,23 @@ function cols_(sh) {
   heads.forEach(function (h, i) { const n = norm_(h); if (n && map[n] === undefined) map[n] = i; });
   return map;
 }
-/** Gives every enquiry a Lead ID (EXP-0001…) and status "New" if it has none. */
+/** Gives every enquiry a Lead ID (EXP-0001…), status "New" and source "Website" if missing. */
 function ensureIds_(sh, c, values) {
-  const idCol = c[norm_('Lead ID')], stCol = c[norm_('Status')];
+  const idCol = c['leadid'], stCol = c['status'], srcCol = c['source'];
   let max = 0;
   values.forEach(function (r) { const m = String(r[idCol] || '').match(/(\d+)$/); if (m) max = Math.max(max, +m[1]); });
   let changed = false;
   values.forEach(function (r) {
-    const hasData = r.some(function (v, i) { return i !== idCol && i !== stCol && String(v).trim() !== ''; });
+    const hasData = r.some(function (v, i) { return i !== idCol && i !== stCol && i !== srcCol && String(v).trim() !== ''; });
     if (!hasData) return;
     if (!r[idCol]) { max++; r[idCol] = 'EXP-' + ('000' + max).slice(-4); changed = true; }
     if (!r[stCol]) { r[stCol] = 'New'; changed = true; }
+    if (!r[srcCol]) { r[srcCol] = 'Website'; changed = true; }
   });
   if (changed && values.length) {
-    sh.getRange(2, idCol + 1, values.length, 1).setValues(values.map(function (r) { return [r[idCol]]; }));
-    sh.getRange(2, stCol + 1, values.length, 1).setValues(values.map(function (r) { return [r[stCol]]; }));
+    [idCol, stCol, srcCol].forEach(function (col) {
+      sh.getRange(2, col + 1, values.length, 1).setValues(values.map(function (r) { return [r[col]]; }));
+    });
   }
 }
 function toLead_(r, c, rowNo) {
@@ -134,11 +211,12 @@ function toLead_(r, c, rowNo) {
   return {
     id: String(g('leadid')), row: rowNo, date: iso_(g('timestamp')),
     name: String(g('name')), company: String(g('companyname', 'company')), email: String(g('email')),
-    phone: String(g('phonenumber', 'phone')), needs: String(g('giftingneeds', 'interestedin')),
+    phone: String(g('phonenumber', 'phone')).replace(/^'/, ''), needs: String(g('giftingneeds', 'interestedin')),
     budget: String(g('budget')), quantity: String(g('quantity')), message: String(g('requirementmessage', 'message')),
     status: String(g('status') || 'New'), value: Number(String(g('leadvalue')).replace(/[^\d.]/g, '')) || 0,
     salesperson: String(g('salesperson')).toLowerCase(), followUp: fu instanceof Date ? ymd_(fu) : String(fu || ''),
     lastNote: String(g('lastnote')), artwork: art, updatedBy: String(g('updatedby')), updatedAt: iso_(g('updatedat')),
+    source: String(g('source') || 'Website'),
   };
 }
 function readLeads_() {
@@ -167,17 +245,37 @@ function stamp_(sh, c, row, m) {
   sh.getRange(row, c['updatedat'] + 1).setValue(new Date());
 }
 
-/** Everything the panel needs when it opens. */
 function api_bootstrap() {
   const m = require_();
   const d = readLeads_();
-  const team = readTeam_();
   return {
-    me: m, statuses: STATUSES, closed: CLOSED, siteUrl: SITE_URL, maxUploadMb: MAX_UPLOAD_MB,
-    team: team.filter(function (t) { return t.active; }).map(function (t) { return { email: t.email, name: t.name, role: t.role }; }),
+    me: m, statuses: STATUSES, closed: CLOSED, sources: SOURCES, siteUrl: SITE_URL, maxUploadMb: MAX_UPLOAD_MB,
+    team: readTeam_().filter(function (t) { return t.active; }).map(function (t) { return { email: t.email, name: t.name, role: t.role }; }),
     leads: d.leads.filter(function (l) { return canSee_(m, l); }),
     today: ymd_(new Date()),
   };
+}
+
+/** A lead from a phone call, WhatsApp, walk-in… added by hand. */
+function api_createLead(x) {
+  const m = require_();
+  x = x || {};
+  if (!String(x.company || x.name || '').trim()) throw new Error('Enter at least a company or contact name.');
+  const d = readLeads_(), sh = d.sh, c = d.c;
+  let max = 0;
+  d.leads.forEach(function (l) { const mm = l.id.match(/(\d+)$/); if (mm) max = Math.max(max, +mm[1]); });
+  const id = 'EXP-' + ('000' + (max + 1)).slice(-4);
+  const row = sh.getLastRow() + 1;
+  const set = function (key, v) { if (c[key] !== undefined && v !== '' && v != null) sh.getRange(row, c[key] + 1).setValue(v); };
+  set('timestamp', new Date()); set('name', clean_(x.name, 120)); set('companyname', clean_(x.company, 160));
+  set('email', clean_(x.email, 160)); set('phonenumber', clean_(x.phone, 30)); set('giftingneeds', clean_(x.needs, 120));
+  set('budget', clean_(x.budget, 40)); set('quantity', clean_(x.quantity, 40)); set('requirementmessage', clean_(x.message, 1500));
+  set('leadid', id); set('status', 'New'); set('source', SOURCES.indexOf(x.source) >= 0 ? x.source : 'Other');
+  const sp = m.role === 'Admin' ? String(x.salesperson || '') : m.email;
+  set('salesperson', sp);
+  stamp_(sh, c, row, m);
+  log_(id, m.name, 'Created', 'Lead added by hand (' + (x.source || 'Other') + ')');
+  return findLead_(id).lead;
 }
 
 function api_updateLead(id, patch) {
@@ -197,6 +295,10 @@ function api_updateLead(id, patch) {
     sh.getRange(row, c['leadvalue'] + 1).setValue(v);
     log_(id, m.name, 'Value', '₹' + lead.value.toLocaleString('en-IN') + ' → ₹' + v.toLocaleString('en-IN'));
   }
+  if (patch.source !== undefined && patch.source !== lead.source && SOURCES.indexOf(patch.source) >= 0) {
+    sh.getRange(row, c['source'] + 1).setValue(patch.source);
+    log_(id, m.name, 'Source', lead.source + ' → ' + patch.source);
+  }
   if (patch.salesperson !== undefined && patch.salesperson !== lead.salesperson) {
     const to = String(patch.salesperson || '').toLowerCase();
     if (to && !team.some(function (t) { return t.email === to && t.active; })) throw new Error('That person is not on the team list.');
@@ -206,14 +308,15 @@ function api_updateLead(id, patch) {
     if (NOTIFY_ON_ASSIGN && to && to !== m.email) {
       try {
         MailApp.sendEmail(to, 'Lead assigned to you: ' + (lead.company || lead.name) + ' (' + id + ')',
-          m.name + ' assigned you a website lead.\n\n' +
+          m.name + ' assigned you a lead.\n\n' +
           'Company: ' + lead.company + '\nContact: ' + lead.name + '\nPhone: ' + lead.phone + '\nEmail: ' + lead.email +
           '\nNeeds: ' + lead.needs + '\nBudget: ' + lead.budget + '  ·  Quantity: ' + lead.quantity + '\nMessage: ' + lead.message +
-          '\n\nOpen the admin panel: ' + ScriptApp.getService().getUrl());
-      } catch (e) { /* email quota or permission — the assignment is still saved */ }
+          '\n\nOpen the admin panel: ' + ADMIN_URL);
+      } catch (e) { /* email quota — the assignment is still saved */ }
     }
   }
   if (patch.followUp !== undefined && patch.followUp !== lead.followUp) {
+    if (patch.followUp && !/^\d{4}-\d{2}-\d{2}$/.test(patch.followUp)) throw new Error('Pick a valid date.');
     const v = patch.followUp ? new Date(patch.followUp + 'T09:00:00') : '';
     sh.getRange(row, c['nextfollowup'] + 1).setValue(v);
     if (v) sh.getRange(row, c['nextfollowup'] + 1).setNumberFormat('dd mmm yyyy');
@@ -249,13 +352,13 @@ function folder_(name, parent) {
   return it.hasNext() ? it.next() : (parent ? parent.createFolder(name) : DriveApp.createFolder(name));
 }
 function blob_(file) {
-  const bytes = Utilities.base64Decode(String(file.data || ''));
+  const bytes = Utilities.base64Decode(String(file && file.data || ''));
+  if (!bytes.length) throw new Error('The file is empty.');
   if (bytes.length > MAX_UPLOAD_MB * 1024 * 1024) throw new Error('File is larger than ' + MAX_UPLOAD_MB + ' MB.');
   const name = String(file.name || 'file').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
   return Utilities.newBlob(bytes, file.mime || 'application/octet-stream', name);
 }
 
-/** Artwork the customer sent — saved to Drive, linked on the lead. */
 function api_uploadArtwork(id, file) {
   const m = require_();
   const f = findLead_(id);
@@ -268,13 +371,13 @@ function api_uploadArtwork(id, file) {
   cell.setValue((prev ? prev + '\n' : '') + df.getName() + ' | ' + df.getUrl());
   log_(id, m.name, 'Artwork', 'Uploaded ' + df.getName());
   stamp_(f.sh, f.c, f.lead.row, m);
-  return { lead: findLead_(id).lead, activity: api_activity(id), folder: dir.getUrl() };
+  return { lead: findLead_(id).lead, activity: api_activity(id) };
 }
 
 /* =========================================================== website content (Admin only) */
 function contentSheet_() {
   const sh = book_().getSheetByName(CONTENT_TAB);
-  if (!sh) throw new Error('Tab "' + CONTENT_TAB + '" not found — run setupContentTab in the website script first.');
+  if (!sh) throw new Error('The "' + CONTENT_TAB + '" tab is missing. In the sheet\'s own Apps Script (Extensions → Apps Script) run setupContentTab once.');
   return sh;
 }
 function api_content() {
@@ -284,7 +387,6 @@ function api_content() {
     return { section: r[0], label: r[1], key: r[2], current: r[3], value: r[4] };
   });
 }
-/** changes: [{ key, value, section?, label? }] — unknown keys (new items) are added as new rows. */
 function api_saveContent(changes) {
   const m = require_('Admin');
   const sh = contentSheet_();
@@ -301,33 +403,155 @@ function api_saveContent(changes) {
   if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setNumberFormat('@').setValues(add);
   return { saved: (changes || []).length, by: m.name };
 }
-/** Website images: saved to Drive and shared "anyone with the link" so the website can show them. */
 function api_uploadImage(file) {
   require_('Admin');
   const b = blob_(file);
   if (!/^image\//.test(b.getContentType())) throw new Error('Please choose an image file (JPG, PNG, WebP or SVG).');
   const df = folder_(IMAGES_FOLDER).createFile(b);
   try { df.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
-  catch (e) { throw new Error('Saved to Drive, but your Google Workspace does not allow "anyone with the link" sharing, so the website cannot show it. Ask your Workspace admin to allow link sharing, or paste an image link from elsewhere.'); }
+  catch (e) { throw new Error('Saved to Drive, but your Google Workspace does not allow "anyone with the link" sharing, so the website cannot show it. Ask your Workspace admin to allow link sharing.'); }
   return { url: 'https://drive.google.com/file/d/' + df.getId() + '/view', preview: 'https://lh3.googleusercontent.com/d/' + df.getId() + '=w800' };
 }
 
-/* =========================================================== team (Admin only) */
+/* =========================================================== products (Admin only) */
+/*
+ * One row per product in the "Catalogue" tab. You can also edit the tab by hand:
+ *  · lists (Collections, Occasions, Colours, Branding methods): separated by commas
+ *  · Specs: one per line, "Material: Stainless steel"
+ *  · Price tiers: one per line, "50-199 | 640 | 10"  = quantity range | ₹ per unit excl. GST | lead time in working days.
+ *    Last tier can be "500+". Leave price or days empty if not known: the website shows "on request".
+ *  · Leave anything you don't know EMPTY. The website never guesses.
+ */
+const CAT_HEAD = ['SKU', 'Slug', 'Name', 'Category', 'Collections', 'Tag', 'Summary', 'Description', 'Occasions', 'Colours',
+  'Branding methods', 'Specs', 'HSN', 'GST %', 'MOQ', 'Price tiers', 'Eco', 'Image', 'Show on website', 'Updated by', 'Updated at'];
+
+function catalogSheet_() {
+  const sh = sheet_(CATALOG_TAB, CAT_HEAD);
+  if (sh.getLastColumn() < CAT_HEAD.length || String(sh.getRange(1, 1).getValue()) !== 'SKU') {
+    sh.getRange(1, 1, 1, CAT_HEAD.length).setValues([CAT_HEAD]).setFontWeight('bold').setBackground('#111112').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function list_(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
+function num_(v) { const s = String(v == null ? '' : v).replace(/[₹,\s]/g, ''); if (s === '' || /request/i.test(s)) return null; const n = Number(s); return isFinite(n) ? n : null; }
+function slug_(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
+function parseTiers_(text) {
+  return String(text || '').split('\n').map(function (line) {
+    const p = line.split('|').map(function (x) { return x.trim(); });
+    const q = (p[0] || '').replace(/\s/g, '').match(/^(\d+)(?:-(\d+)|\+)?$/);
+    if (!q) return null;
+    return { min_qty: +q[1], max_qty: q[2] ? +q[2] : null, unit_price_inr: num_(p[1]), lead_time_days: num_(p[2]) };
+  }).filter(Boolean);
+}
+function tiersText_(tiers) {
+  return (tiers || []).map(function (t) {
+    return t.min_qty + (t.max_qty ? '-' + t.max_qty : '+') + ' | ' + (t.unit_price_inr == null ? '' : t.unit_price_inr) + ' | ' + (t.lead_time_days == null ? '' : t.lead_time_days);
+  }).join('\n');
+}
+function parseSpecs_(text) {
+  const o = {};
+  String(text || '').split('\n').forEach(function (line) { const i = line.indexOf(':'); if (i > 0) o[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
+  return o;
+}
+function rowToProduct_(r) {
+  return {
+    sku: String(r[0]).trim(), slug: String(r[1]).trim(), name: String(r[2]).trim(), category: String(r[3]).trim(),
+    collections: list_(r[4]).map(slug_), tag: String(r[5]).trim(), summary: String(r[6]), description: String(r[7]),
+    occasions: list_(r[8]), colours: list_(r[9]), branding_methods: list_(r[10]), specs: parseSpecs_(r[11]),
+    hsn: String(r[12]).trim(), gst_rate: num_(r[13]), moq: num_(r[14]), price_tiers: parseTiers_(r[15]),
+    eco: /^(yes|true|1)$/i.test(String(r[16])), image: String(r[17]).trim(), visible: !/^(no|false|0)$/i.test(String(r[18])),
+    updatedBy: String(r[19]), updatedAt: iso_(r[20]),
+  };
+}
+function api_products() {
+  require_('Admin');
+  const sh = catalogSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, CAT_HEAD.length).getValues().map(rowToProduct_).filter(function (p) { return p.sku || p.name; });
+}
+/** Adds or updates one product. p.originalSku = the SKU before editing (empty for a new product). */
+function api_saveProduct(p) {
+  const m = require_('Admin');
+  p = p || {};
+  const name = clean_(p.name, 150);
+  if (!name) throw new Error('Enter the product name.');
+  const sku = clean_(p.sku, 40).toUpperCase().replace(/\s+/g, '-');
+  if (!/^[A-Z0-9][A-Z0-9._-]*$/.test(sku)) throw new Error('Enter a SKU using letters, numbers and dashes (e.g. DW-001).');
+  const slug = slug_(p.slug || name);
+  const sh = catalogSheet_();
+  const n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, 2).getValues() : [];
+  const orig = String(p.originalSku || '').toUpperCase();
+  let at = -1;
+  rows.forEach(function (r, i) {
+    const s = String(r[0]).toUpperCase();
+    if (orig && s === orig) at = i;
+    else if (s === sku) throw new Error('Another product already uses SKU ' + sku + '.');
+    else if (String(r[1]) === slug && s !== orig) throw new Error('Another product already uses the web address "' + slug + '". Change the name or slug.');
+  });
+  const tiers = (p.price_tiers || []).filter(function (t) { return t && num_(t.min_qty) != null; }).map(function (t) {
+    return { min_qty: num_(t.min_qty), max_qty: num_(t.max_qty), unit_price_inr: num_(t.unit_price_inr), lead_time_days: num_(t.lead_time_days) };
+  }).sort(function (a, b) { return a.min_qty - b.min_qty; });
+  const specs = Object.keys(p.specs || {}).filter(function (k) { return String(k).trim() && String(p.specs[k]).trim(); })
+    .map(function (k) { return clean_(k, 60) + ': ' + clean_(p.specs[k], 200); }).join('\n');
+  const join = function (a) { return (a || []).map(function (x) { return clean_(x, 80); }).filter(String).join(', '); };
+  const row = [sku, slug, name, clean_(p.category, 60), join((p.collections || []).map(slug_)), clean_(p.tag, 30), clean_(p.summary, 300),
+    clean_(p.description, 3000), join(p.occasions), join(p.colours), join(p.branding_methods), specs,
+    clean_(p.hsn, 20), num_(p.gst_rate) == null ? '' : num_(p.gst_rate), num_(p.moq) == null ? '' : num_(p.moq), tiersText_(tiers),
+    p.eco ? 'Yes' : 'No', clean_(p.image, 500), p.visible === false ? 'No' : 'Yes', m.name, new Date()];
+  const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
+  sh.getRange(target, 1, 1, 15).setNumberFormat('@');   // keep SKU, HSN etc. as typed
+  sh.getRange(target, 1, 1, row.length).setValues([row]);
+  sh.getRange(target, 16).setWrap(true);
+  return rowToProduct_(row);
+}
+function api_deleteProduct(sku) {
+  require_('Admin');
+  const sh = catalogSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return false;
+  const skus = sh.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]).toUpperCase(); });
+  const i = skus.indexOf(String(sku || '').toUpperCase());
+  if (i < 0) throw new Error('Product ' + sku + ' not found.');
+  sh.deleteRow(i + 2);
+  return true;
+}
+
+/* =========================================================== team & passwords */
 function api_team() { require_('Admin'); return readTeam_(); }
+/** rows: [{ email, name, role, active, password? }] — a password here sets a new (temporary) password. */
 function api_saveTeam(rows) {
   const m = require_('Admin');
-  const clean = (rows || []).map(function (r) {
-    return [String(r.email || '').trim().toLowerCase(), String(r.name || '').trim(), r.role === 'Admin' ? 'Admin' : 'Sales', r.active === false ? 'No' : 'Yes'];
-  }).filter(function (r) { return /@/.test(r[0]); });
-  if (!clean.some(function (r) { return r[0] === m.email && r[2] === 'Admin' && r[3] === 'Yes'; })) throw new Error('You cannot remove your own Admin access.');
-  const sh = sheet_(TEAM_TAB, ['Email', 'Name', 'Role', 'Active']);
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).clearContent();
-  if (clean.length) sh.getRange(2, 1, clean.length, 4).setValues(clean);
+  const old = {};
+  readTeamRaw_().forEach(function (t) { old[t.email] = t.hash; });
+  const seen = {};
+  const out = [];
+  (rows || []).forEach(function (r) {
+    const email = String(r.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seen[email]) return;
+    seen[email] = true;
+    const pw = String(r.password || '');
+    if (pw && pw.length < 8) throw new Error('Password for ' + email + ' must be at least 8 characters.');
+    out.push([email, clean_(r.name, 80) || email.split('@')[0], r.role === 'Admin' ? 'Admin' : 'Sales', r.active === false ? 'No' : 'Yes', pw ? makeHash_(pw) : (old[email] || '')]);
+  });
+  if (!out.some(function (r) { return r[0] === m.email && r[2] === 'Admin' && r[3] === 'Yes'; })) throw new Error('You cannot remove your own Admin access.');
+  const sh = teamSheet_();
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 5).clearContent();
+  if (out.length) sh.getRange(2, 1, out.length, 5).setValues(out);
   return readTeam_();
+}
+function api_changePassword(oldPw, newPw) {
+  const m = require_();
+  if (String(newPw || '').length < 8) throw new Error('New password must be at least 8 characters.');
+  const t = readTeamRaw_().filter(function (x) { return x.email === m.email; })[0];
+  if (!t || !checkHash_(t.hash, String(oldPw || ''))) throw new Error('Your current password is not correct.');
+  teamSheet_().getRange(t.row, 5).setValue(makeHash_(String(newPw)));
+  return true;
 }
 
 /* =========================================================== reminders */
-/** Emails each salesperson their follow-ups that are due today or overdue (unassigned ones go to Admins). */
 function sendFollowUpReminders() {
   const today = ymd_(new Date());
   const team = readTeam_().filter(function (t) { return t.active; });
@@ -337,15 +561,14 @@ function sendFollowUpReminders() {
     if (!l.followUp || l.followUp > today || CLOSED.indexOf(l.status) >= 0) return;
     (l.salesperson ? [l.salesperson] : admins).forEach(function (e) { (due[e] = due[e] || []).push(l); });
   });
-  const url = ScriptApp.getService().getUrl();
   Object.keys(due).forEach(function (email) {
     const list = due[email].map(function (l) {
       return '• ' + l.id + ' — ' + (l.company || l.name) + ' (' + l.status + ')' + (l.followUp < today ? '  OVERDUE since ' + l.followUp : '') + '\n   ' + l.phone + '  ' + l.email;
     }).join('\n');
-    MailApp.sendEmail(email, 'Follow-ups due today: ' + due[email].length, 'Leads to follow up:\n\n' + list + '\n\nOpen the admin panel: ' + url);
+    MailApp.sendEmail(email, 'Follow-ups due today: ' + due[email].length, 'Leads to follow up:\n\n' + list + '\n\nOpen the admin panel: ' + ADMIN_URL);
   });
 }
-/** Run once: sends the follow-up email every morning at about 9 am. */
+/** Run once: emails each salesperson their due follow-ups every morning at about 9 am. */
 function setupReminders() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendFollowUpReminders') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('sendFollowUpReminders').timeBased().everyDays(1).atHour(9).create();
@@ -353,13 +576,33 @@ function setupReminders() {
 }
 
 /* =========================================================== one-time setup */
-/** Run once from the editor: creates the Team / Lead Activity tabs, follow-up columns and Drive folders. */
+/**
+ * Run once (▶ Run). Creates the Team / Lead Activity tabs, the lead columns and Drive folders,
+ * makes you an Admin and prints your login. Safe to run again: it only fills in what is missing.
+ */
 function setupAdmin() {
   const email = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail()).toLowerCase();
-  const team = sheet_(TEAM_TAB, ['Email', 'Name', 'Role', 'Active']);
-  if (team.getLastRow() < 2) team.appendRow([email, email.split('@')[0], 'Admin', 'Yes']);
+  const sh = teamSheet_();
+  let me = readTeamRaw_().filter(function (t) { return t.email === email; })[0];
+  if (!me) { sh.appendRow([email, email.split('@')[0], 'Admin', 'Yes', '']); me = readTeamRaw_().filter(function (t) { return t.email === email; })[0]; }
   sheet_(ACTIVITY_TAB, ['Time', 'Lead ID', 'By', 'Type', 'Details']);
   readLeads_();
   folder_(ARTWORK_FOLDER); folder_(IMAGES_FOLDER);
-  Logger.log('Admin panel ready. You (' + email + ') are an Admin. Next: Deploy → New deployment → Web app.');
+  catalogSheet_();
+  if (!me.hash) {
+    const pw = tempPassword_();
+    sh.getRange(me.row, 3, 1, 3).setValues([['Admin', 'Yes', makeHash_(pw)]]);
+    Logger.log('READY. Log in at ' + ADMIN_URL + '\n   Email:    ' + email + '\n   Password: ' + pw + '\n(Change it after logging in: click your name → Change password.)');
+  } else {
+    Logger.log('READY. You already have a password. Forgot it? Run resetMyPassword.');
+  }
+}
+/** Forgot your password? Run this — the log shows a new temporary password for the script owner. */
+function resetMyPassword() {
+  const email = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail()).toLowerCase();
+  const t = readTeamRaw_().filter(function (x) { return x.email === email; })[0];
+  if (!t) { setupAdmin(); return; }
+  const pw = tempPassword_();
+  teamSheet_().getRange(t.row, 5).setValue(makeHash_(pw));
+  Logger.log('New temporary password for ' + email + ':  ' + pw);
 }

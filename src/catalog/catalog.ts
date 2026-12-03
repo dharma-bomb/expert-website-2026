@@ -28,17 +28,41 @@ export type Product = {
   image: string | null
 }
 
-export const products = raw as unknown as Product[]
+/**
+ * The live catalogue comes from the admin panel (Google Sheet "Catalogue" tab). The server puts it
+ * into every page as window.__CATALOG__; content/catalog.json is only the fallback.
+ */
+declare global { interface Window { __CATALOG__?: Product[] } }
+const fromPage = typeof window !== 'undefined' && Array.isArray(window.__CATALOG__) ? window.__CATALOG__ : null
+export let products: Product[] = normalise(fromPage ?? (raw as unknown as Product[]))
+
+function normalise(list: Product[]): Product[] {
+  return list.map((p) => ({
+    ...p,
+    category: p.category || null, tag: p.tag || null, summary: p.summary || '', description: p.description || '',
+    collections: p.collections || [], occasions: p.occasions || [], colours: p.colours || [], branding_methods: p.branding_methods || [],
+    specs: p.specs || {}, price_tiers: p.price_tiers || [], hsn: p.hsn || null, gst_rate: p.gst_rate ?? null, moq: p.moq ?? null,
+    eco: p.eco === true, image: p.image || null,
+  }))
+}
 
 export const slugify = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export const categories = [...new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c)))]
-  .map((name) => ({ name, slug: slugify(name) }))
+const categoriesOf = (list: Product[]) => [...new Set(list.map((p) => p.category).filter((c): c is string => Boolean(c)))].map((name) => ({ name, slug: slugify(name) }))
+export let categories = categoriesOf(products)
 
 /** Gift collections shown under "Products" in the header. */
 export const collections = rawCollections as { slug: string; name: string; blurb: string }[]
 
-export const occasions = [...new Set(products.flatMap((p) => p.occasions))].map((name) => ({ name, slug: slugify(name) }))
+const occasionsOf = (list: Product[]) => [...new Set(list.flatMap((p) => p.occasions))].map((name) => ({ name, slug: slugify(name) }))
+export let occasions = occasionsOf(products)
+
+/** Replace the catalogue (used when pre-rendering with the live list from the sheet). */
+export function setProducts(list: Product[]) {
+  products = normalise(list)
+  categories = categoriesOf(products)
+  occasions = occasionsOf(products)
+}
 
 export const findProduct = (key: string) => {
   const k = key.trim().toLowerCase()

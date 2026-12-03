@@ -10,6 +10,7 @@ import path from 'node:path'
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ecs-test-'))
 process.env.QUOTES_FILE = path.join(TMP, 'quotes.jsonl')
+process.env.DATA_DIR = TMP // ignore any live catalogue on this machine; tests use content/catalog.json
 delete process.env.ZOHO_CLIENT_ID
 delete process.env.ENQUIRY_SHEET_URL
 

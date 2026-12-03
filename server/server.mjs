@@ -8,6 +8,7 @@ import zlib from 'node:zlib'
 import { ROOT } from './catalog.mjs'
 import { handleMcp, isQuoteCall } from './mcp.mjs'
 import { submitQuote, validateQuote } from './leads.mjs'
+import { fetchSheetCatalog, readLive, saveLive } from './sheetCatalog.mjs'
 
 const DIST = path.join(ROOT, 'dist')
 const PORT = Number(process.env.PORT) || 8080
@@ -63,6 +64,7 @@ function resolveFile(urlPath) {
   let decoded
   try { decoded = decodeURIComponent(urlPath) } catch { return null }
   if (decoded.includes('\0')) return null
+  if (/(^|\/)\./.test(decoded)) return null // no hidden files (.template.html etc.)
   const full = path.resolve(DIST, '.' + path.posix.normalize('/' + decoded))
   if (full !== DIST && !full.startsWith(DIST + path.sep)) return null // path traversal
   try {
@@ -191,10 +193,39 @@ export async function handler(req, res) {
   }
 }
 
+// ---------- live catalogue: products from the admin panel ----------
+// Every 2 minutes, read the sheet. If the products changed, re-render the pages (about a second).
+const REFRESH_MS = Number(process.env.CATALOG_REFRESH_SECONDS || 120) * 1000
+let lastJson = JSON.stringify(readLive())
+let refreshing = false
+async function refreshCatalog() {
+  if (refreshing) return
+  refreshing = true
+  try {
+    const list = await fetchSheetCatalog()
+    if (!list) return
+    const json = JSON.stringify(list)
+    if (json === lastJson) return
+    const { prerender } = await import('../scripts/prerender.mjs')
+    saveLive(list)
+    const r = await prerender(list)
+    lastJson = json
+    console.log(`[catalog] ${r.products} products from the admin panel; ${r.pages} pages updated`)
+  } catch (e) {
+    console.error('[catalog] refresh failed (site keeps the previous products):', e.message)
+  } finally {
+    refreshing = false
+  }
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     console.error('dist/ is missing. Run "npm run build" first.')
     process.exit(1)
   }
   http.createServer(handler).listen(PORT, () => console.log(`Site running at http://localhost:${PORT}  (MCP: http://localhost:${PORT}/mcp)`))
+  if (fs.existsSync(path.join(ROOT, 'dist-ssr', 'entry-server.js')) && process.env.CATALOG_SOURCE !== 'file') {
+    refreshCatalog()
+    setInterval(refreshCatalog, REFRESH_MS).unref()
+  }
 }

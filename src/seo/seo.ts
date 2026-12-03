@@ -7,7 +7,8 @@ import { collections, findProduct, lowestPrice, products, productPath, type Prod
 import { site } from '../config/site'
 import { routeFor } from '../lib/route'
 
-const abs = (p: string) => site.url + p
+const abs = (p: string) => (/^https?:/.test(p) ? p : site.url + p)
+const imageUrl = (p: string) => { const d = p.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/); return d ? `https://lh3.googleusercontent.com/d/${d[1]}=w1200` : abs(p) }
 const PRICE_NOTE = 'Prices are in INR and exclude GST. null means not published: say "on request", never estimate.'
 
 /** Organization + LocalBusiness, on every page. */
@@ -41,7 +42,7 @@ function productLd(p: Product) {
   return {
     '@type': 'Product', '@id': abs(productPath(p)) + '#product',
     name: p.name, sku: p.sku, description: p.description || p.summary, url: abs(productPath(p)),
-    ...(p.image && { image: abs(p.image) }),
+    ...(p.image && { image: imageUrl(p.image) }),
     ...(p.category && { category: p.category }),
     brand: { '@type': 'Brand', name: site.shortName },
     ...(prices.length > 0 && {
@@ -82,7 +83,7 @@ export function jsonLdFor(path: string): string {
 export function feedProduct(p: Product) {
   const tiers = p.price_tiers.map((t) => ({ ...t, unit_price_display: t.unit_price_inr == null ? 'Price on request' : `₹${t.unit_price_inr} + GST` }))
   return {
-    sku: p.sku, slug: p.slug, name: p.name, url: abs(productPath(p)), image: p.image ? abs(p.image) : null,
+    sku: p.sku, slug: p.slug, name: p.name, url: abs(productPath(p)), image: p.image ? imageUrl(p.image) : null,
     category: p.category, collections: p.collections, tag: p.tag, summary: p.summary, description: p.description,
     occasions: p.occasions, colours: p.colours, branding_methods: p.branding_methods, specs: p.specs,
     hsn: p.hsn, gst_rate: p.gst_rate, moq: p.moq, moq_display: p.moq == null ? 'MOQ on request' : `${p.moq} units`,

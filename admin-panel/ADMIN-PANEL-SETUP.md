@@ -64,3 +64,19 @@ Every morning at about 9 am, each salesperson gets an email listing their follow
 - **Statuses** (New → Contacted → Requirement understood → Options sent → Quotation sent → Negotiation → Won / Lost)
   can be changed at the top of `Admin.gs` (`STATUSES`).
 - Don't rename **Sheet1** or the columns the panel added. You can hide them in the sheet if you like.
+
+---
+
+## Products page (December 2026)
+
+The admin panel has a **Products** page (Admins only). Each product is one row in the **Catalogue** tab of
+"New Expert website". The new website and its AI-assistant (MCP) server read that tab every 2 minutes, so a
+saved product shows on the website in about 2–3 minutes. Leave unknown values empty: the website says
+"on request" and never guesses. Untick **Show on website** to hide a product without deleting it.
+
+To switch it on (both are safe for the current website; they only add things):
+1. **Admin script** (script.google.com → your admin project): paste `admin-panel/Admin.gs` over the code → Save →
+   **Deploy → Manage deployments → ✎ → New version → Deploy**.
+2. **Website script** (the sheet → Extensions → Apps Script): paste `apps-script/Code.gs` → Save →
+   **Deploy → Manage deployments → ✎ → New version → Deploy**. Run **testCatalog** to check.
+   This version also makes Budget and Quantity optional on the enquiry form, as the new website allows.
