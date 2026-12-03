@@ -5,16 +5,17 @@ services:
     name: expert-website
     runtime: node
     region: singapore
-    plan: starter              # about $7/month; needed for the disk below
+    plan: free                 # TESTING ONLY: sleeps when idle, no disk. Switch to "starter" (+ disk below) before go-live.
     branch: prototype          # change to main at go-live
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeploy: true
-    disk:
-      name: data
-      mountPath: /var/data     # quote backups + last good product list survive restarts and deploys
-      sizeGB: 1
+    # Go-live: plan starter and uncomment the disk, so quote backups survive restarts.
+    # disk:
+    #   name: data
+    #   mountPath: /var/data
+    #   sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
