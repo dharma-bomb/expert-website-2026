@@ -5,6 +5,7 @@ import '@fontsource-variable/inter'
 import './index.css'
 import { loadSheetOverrides } from './content/content'
 import { setPath } from './lib/route'
+import { setupWebMcp } from './lib/webmcp'
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
@@ -17,5 +18,6 @@ loadSheetOverrides().finally(() =>
         <Page path={location.pathname} />
       </StrictMode>,
     )
+    setupWebMcp()
   }),
 )
