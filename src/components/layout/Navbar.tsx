@@ -57,9 +57,9 @@ export function Navbar() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-orange-dark focus:px-5 focus:py-3 focus:text-white">Skip to content</a>
       <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
         {/* floating glass pill: rounded ends, frosted "mirror" body, bright top edge and soft inner shadow for depth */}
-        <nav aria-label="Primary" className={`relative isolate mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 rounded-full border px-4 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500 before:pointer-events-none before:-z-10 before:absolute before:inset-x-10 before:top-px before:h-[45%] before:rounded-full before:bg-gradient-to-b before:from-white/80 before:to-transparent sm:gap-6 sm:px-6 ${solid || open
-          ? 'border-white/80 bg-gradient-to-b from-white/90 to-white/65 shadow-[0_22px_44px_-20px_rgba(17,17,18,.5),inset_0_1.5px_0_rgba(255,255,255,1),inset_0_-8px_14px_rgba(17,17,18,.06)]'
-          : 'border-white/70 bg-gradient-to-b from-white/65 to-white/30 shadow-[0_16px_36px_-22px_rgba(17,17,18,.35),inset_0_1.5px_0_rgba(255,255,255,.95),inset_0_-8px_14px_rgba(17,17,18,.04)]'}`}>
+        <nav aria-label="Primary" className={`relative isolate mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 rounded-full border px-4 backdrop-blur-xl backdrop-saturate-200 backdrop-brightness-110 transition-all duration-500 before:pointer-events-none before:-z-10 before:absolute before:inset-x-10 before:top-px before:h-[45%] before:rounded-full before:bg-gradient-to-b before:from-white/50 before:to-transparent sm:gap-6 sm:px-6 ${solid || open
+          ? 'border-white/60 bg-gradient-to-b from-white/40 to-white/10 shadow-[0_22px_44px_-20px_rgba(17,17,18,.45),inset_0_1.5px_0_rgba(255,255,255,.95),inset_0_-10px_18px_rgba(255,255,255,.18),inset_0_0_0_1px_rgba(255,255,255,.25)]'
+          : 'border-white/50 bg-gradient-to-b from-white/25 to-white/5 shadow-[0_16px_36px_-22px_rgba(17,17,18,.3),inset_0_1.5px_0_rgba(255,255,255,.9),inset_0_-10px_18px_rgba(255,255,255,.15),inset_0_0_0_1px_rgba(255,255,255,.2)]'}`}>
           <a href={homeHref('#home')} onClick={(e) => { e.preventDefault(); go('#home') }} aria-label={`${site.name} — home`} className="shrink-0">
             <Logo className="h-7 sm:h-8" />
           </a>
