@@ -1,7 +1,11 @@
 {
   "email": "sales@expertcorporatesolutions.com",
-  "phone": "",
+  "phone": "+91 99620 08436",
   "location": "Chennai, Tamil Nadu, India",
   "city": "Chennai, India",
-  "footerText": "Corporate gifting, branded merchandise, uniforms and brand activation — curated, customised and delivered from Chennai, India."
+  "footerText": "Corporate gifting, branded merchandise, uniforms and brand activation — curated, customised and delivered from Chennai, India.",
+  "streetAddress": "Plot 1, 2, 3 & 4, Sree Mahalakshmi Nagar, Noombal",
+  "addressLocality": "Thiruverkadu, Chennai",
+  "postalCode": "600077",
+  "mapUrl": "https://maps.app.goo.gl/yiBghhjvqCsn8g2v6"
 }
