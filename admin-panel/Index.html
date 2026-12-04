@@ -544,7 +544,7 @@ const SOLUTIONS = [
 const OCCASIONS = ['Employee onboarding', 'Diwali and festive', 'Annual day and awards', 'Conferences and events', 'Client gifting', 'Work anniversaries'];
 const csv = (a) => (a || []).join(', ');
 const uncsv = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
-const priceOf = (p) => { const v = (p.price_tiers || []).map((t) => t.unit_price_inr).filter((x) => x != null); return v.length ? 'From ' + inr(Math.min(...v)) : 'On request' };
+const priceOf = (p) => { const v = (p.price_tiers || []).map((t) => t.unit_price_inr).filter((x) => x != null); if (v.length) return 'From ' + inr(Math.min(...v)); const b = parseFloat(p.b2b_price); return b >= 0 ? 'From ' + inr(b) : 'On request' };
 
 async function renderProducts() {
   if (!S.products) {
