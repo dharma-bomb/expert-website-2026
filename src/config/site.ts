@@ -36,7 +36,7 @@ export const site = {
 
 }
 
-export type NavItem = { label: string; href: string; children?: { label: string; href: string; blurb?: string; solution?: string }[] }
+export type NavItem = { label: string; href: string; children?: { label: string; href: string; blurb?: string }[] }
 
 export const nav: NavItem[] = [
   { label: 'Home', href: '#home' },
@@ -45,7 +45,7 @@ export const nav: NavItem[] = [
     label: 'Solutions', href: '#solutions',
     children: [
       { label: 'All solutions', href: '#solutions' },
-      ...solutions.map((s) => ({ label: s.title, href: `#solution-${s.id}`, solution: s.id })),
+      ...solutions.map((s) => ({ label: s.title, href: `/products/?solution=${s.id}` })),
     ],
   },
   {

@@ -6,7 +6,6 @@ import { Button, Logo } from '../ui'
 import { useScroll } from '../../lib/motion'
 import { currentPath, homeHref, isHome } from '../../lib/route'
 import { useQuoteList } from '../../catalog/quoteList'
-import { useDetail } from './Detail'
 
 export function Navbar() {
   const [solid, setSolid] = useState(false)
@@ -14,7 +13,6 @@ export function Navbar() {
   const [active, setActive] = useState(isHome() ? '#home' : currentPath().startsWith('/products') ? '/products/' : '')
   const { scrollTo, stop, start } = useScroll()
   const quoteCount = useQuoteList().length
-  const detail = useDetail()
 
   useEffect(() => {
     const ids = nav.filter((n) => n.href.startsWith('#')).map((n) => n.href.slice(1))
@@ -99,7 +97,7 @@ export function Navbar() {
                   {n.children && (
                     <ul className="flex flex-wrap gap-2 pb-4 pt-1">
                       {n.children.slice(1).map((c) => (
-                        <li key={c.href}><a href={homeHref(c.href)} onClick={(e) => { if (c.solution) { e.preventDefault(); setOpen(false); setTimeout(() => detail.open(c.solution!), 300) } else if (c.href.startsWith('#')) { e.preventDefault(); go(c.href) } }} className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-medium">{c.label}</a></li>
+                        <li key={c.href}><a href={homeHref(c.href)} onClick={(e) => { if (c.href.startsWith('#')) { e.preventDefault(); go(c.href) } }} className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-medium">{c.label}</a></li>
                       ))}
                     </ul>
                   )}
@@ -117,12 +115,10 @@ export function Navbar() {
 /** Desktop dropdown: opens on hover, click or keyboard; closes on Escape or leaving. */
 function Dropdown({ item, active }: { item: NavItem; active: boolean }) {
   const [open, setOpen] = useState(false)
-  const detail = useDetail()
   const { scrollTo } = useScroll()
-  // Solutions open their detail panel; '#…' links scroll on the home page, or go home first.
+  // Solution and category links open the matching products; '#…' links scroll on the home page, or go home first.
   const click = (e: MouseEvent, c: NonNullable<NavItem['children']>[number]) => {
     setOpen(false)
-    if (c.solution) { e.preventDefault(); detail.open(c.solution); return }
     if (c.href.startsWith('#') && isHome()) { e.preventDefault(); scrollTo(c.href) }
   }
   const id = `menu-${item.label.toLowerCase().replace(/\W+/g, '-')}`

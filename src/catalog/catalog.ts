@@ -87,9 +87,14 @@ export const priceLabel = (p: Product) => {
 }
 export const moqLabel = (p: Product) => (p.moq == null ? 'MOQ on request' : `MOQ ${p.moq} units`)
 
-export function filterProducts(list: Product[], f: { category?: string | null; occasion?: string | null; collection?: string | null }) {
+/**
+ * Products can be tagged with a solution (e.g. "welcome-kits") in the admin panel; the tag is stored in the product's
+ * collections list next to the gift collections, so `?solution=welcome-kits` simply matches that tag.
+ */
+export function filterProducts(list: Product[], f: { category?: string | null; occasion?: string | null; collection?: string | null; solution?: string | null }) {
   return list.filter((p) =>
     (!f.collection || (p.collections || []).includes(f.collection)) &&
+    (!f.solution || (p.collections || []).includes(f.solution)) &&
     (!f.category || slugify(p.category || '') === slugify(f.category)) &&
     (!f.occasion || p.occasions.some((o) => slugify(o) === slugify(f.occasion!))))
 }

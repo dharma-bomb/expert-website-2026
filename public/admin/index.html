@@ -524,6 +524,11 @@ const COLLECTIONS = [
   ['new-joinee-kit', 'New Joinee Kit'], ['seasonal-gifts', 'Seasonal Gifts'], ['anniversary-gifts', 'Anniversary Gifts'],
   ['special-event-gifts', 'Special Event Gifts'], ['merchandise-brand-shop', 'Merchandise Brand Shop'],
 ];
+// Solutions are stored in the product's collections list (the website matches them by name)
+const SOLUTIONS = [
+  ['corporate-gifting', 'Corporate Gifting'], ['branded-merchandise', 'Branded Merchandise'], ['uniforms-apparel', 'Uniforms & Apparel'], ['promotional-products', 'Promotional Products'],
+  ['welcome-kits', 'Employee Welcome Kits'], ['event-merchandise', 'Event Merchandise'], ['branding-customization', 'Branding & Customization'], ['awards-recognition', 'Awards & Recognition'],
+];
 const OCCASIONS = ['Employee onboarding', 'Diwali and festive', 'Annual day and awards', 'Conferences and events', 'Client gifting', 'Work anniversaries'];
 const csv = (a) => (a || []).join(', ');
 const uncsv = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -536,7 +541,7 @@ async function renderProducts() {
   }
   const q = (S.pq || '').toLowerCase();
   const list = S.products.filter((p) => !q || [p.name, p.sku, p.category, csv(p.collections)].join(' ').toLowerCase().includes(q));
-  const colName = (c) => (COLLECTIONS.find((x) => x[0] === c) || [c, c])[1];
+  const colName = (c) => (COLLECTIONS.concat(SOLUTIONS).find((x) => x[0] === c) || [c, c])[1];
   $('#view').innerHTML = `
     <h1>Products</h1>
     <p class="muted" style="margin-top:-8px">The catalogue on the website and for AI assistants. Changes show on the website in about 2–3 minutes.
@@ -579,6 +584,8 @@ function editProduct(orig) {
     <datalist id="cats">${[...new Set(S.products.map((x) => x.category).filter(Boolean).concat(['Apparel', 'Drinkware', 'Bags', 'Welcome kits', 'Stationery', 'Tech']))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
     <div class="field" style="margin:10px 0"><label>Collections (menu "Category" on the website)</label>
       ${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+    <div class="field" style="margin:10px 0"><label>Solutions (the product appears when a visitor opens that solution on the website)</label>
+      ${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
     <div class="field" style="margin:10px 0"><label>Short summary (one line, shown on product cards)</label><input id="p-sum" maxlength="300" value="${esc(p.summary || '')}"></div>
     <div class="field" style="margin:10px 0"><label>Description</label><textarea id="p-desc" rows="4" maxlength="3000">${esc(p.description || '')}</textarea></div>
 

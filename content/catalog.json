@@ -7,7 +7,9 @@
     "collections": [
       "new-joinee-kit",
       "anniversary-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "promotional-products",
+      "branded-merchandise"
     ],
     "tag": "Bestseller",
     "summary": "Double-wall stainless steel bottle that keeps drinks hot or cold for hours.",
@@ -67,7 +69,10 @@
       "new-joinee-kit",
       "seasonal-gifts",
       "special-event-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "promotional-products",
+      "branded-merchandise",
+      "corporate-gifting"
     ],
     "tag": null,
     "summary": "Classic glazed ceramic mug with full-colour branding.",
@@ -102,7 +107,9 @@
     "collections": [
       "new-joinee-kit",
       "special-event-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "uniforms-apparel",
+      "welcome-kits"
     ],
     "tag": "Popular",
     "summary": "220 GSM cotton pique polo with embroidered logo.",
@@ -154,7 +161,9 @@
     "category": "Apparel",
     "collections": [
       "special-event-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "uniforms-apparel",
+      "event-merchandise"
     ],
     "tag": "Eco",
     "summary": "Soft organic cotton crew neck for events and swag.",
@@ -192,7 +201,9 @@
     "collections": [
       "new-joinee-kit",
       "anniversary-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "branded-merchandise",
+      "welcome-kits"
     ],
     "tag": "Bestseller",
     "summary": "Padded laptop backpack with organiser pockets.",
@@ -244,7 +255,9 @@
     "collections": [
       "seasonal-gifts",
       "special-event-gifts",
-      "merchandise-brand-shop"
+      "merchandise-brand-shop",
+      "event-merchandise",
+      "promotional-products"
     ],
     "tag": "Eco",
     "summary": "Heavy cotton canvas tote for events and conferences.",
@@ -284,7 +297,9 @@
     "name": "New Joiner Welcome Kit",
     "category": "Welcome kits",
     "collections": [
-      "new-joinee-kit"
+      "new-joinee-kit",
+      "welcome-kits",
+      "corporate-gifting"
     ],
     "tag": "Kit",
     "summary": "Bottle, notebook, pen and T-shirt in a branded box.",
@@ -317,7 +332,8 @@
     "category": "Welcome kits",
     "collections": [
       "seasonal-gifts",
-      "anniversary-gifts"
+      "anniversary-gifts",
+      "corporate-gifting"
     ],
     "tag": "Seasonal",
     "summary": "Curated festive hamper with branded packaging.",

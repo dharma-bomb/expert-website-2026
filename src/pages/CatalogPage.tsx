@@ -3,11 +3,12 @@ import { Shell } from '../components/layout/Shell'
 import { SmartImage } from '../components/ui'
 import { categories, collections, filterProducts, moqLabel, occasions, priceLabel, productPath, products, type Product } from '../catalog/catalog'
 import { img } from '../content/content'
+import { solutions } from '../content/data'
 
 function readFilter() {
-  if (typeof window === 'undefined') return { category: null, occasion: null, collection: null }
+  if (typeof window === 'undefined') return { category: null, occasion: null, collection: null, solution: null }
   const q = new URLSearchParams(window.location.search)
-  return { category: q.get('category'), occasion: q.get('occasion'), collection: q.get('collection') }
+  return { category: q.get('category'), occasion: q.get('occasion'), collection: q.get('collection'), solution: q.get('solution') }
 }
 
 export function ProductCard({ p, eager = false }: { p: Product; eager?: boolean }) {
@@ -42,7 +43,8 @@ export function CatalogPage() {
   const cat = categories.find((c) => c.slug === filter.category)
   const occ = occasions.find((o) => o.slug === filter.occasion)
   const col = collections.find((c) => c.slug === filter.collection)
-  const heading = col ? col.name : cat ? cat.name : occ ? `Gifts for ${occ.name.toLowerCase()}` : 'All products'
+  const sol = solutions.find((s) => s.id === filter.solution)
+  const heading = sol ? sol.title : col ? col.name : cat ? cat.name : occ ? `Gifts for ${occ.name.toLowerCase()}` : 'All products'
 
   return (
     <Shell>
@@ -52,8 +54,18 @@ export function CatalogPage() {
         <h1 className="display h-md mt-4">{heading}</h1>
         <p className="mt-4 text-graphite">{list.length} product{list.length === 1 ? '' : 's'}. Prices in INR, excluding GST. Every order is confirmed by quote.</p>
 
-        <nav aria-label="Collection" className="mt-8 flex flex-wrap gap-2">
-          <Chip href="/products/" active={!cat && !occ && !col}>All</Chip>
+        {sol && (
+          <div className="mt-6 max-w-3xl">
+            <p className="text-lg text-graphite">{sol.summary}</p>
+            {sol.includes.length > 0 && <ul className="mt-4 flex flex-wrap gap-2">{sol.includes.map((x) => <li key={x} className="rounded-full bg-smoke px-3 py-1 text-xs font-medium">{x}</li>)}</ul>}
+          </div>
+        )}
+
+        <nav aria-label="Solution" className="mt-8 flex flex-wrap gap-2">
+          {solutions.map((s) => <Chip key={s.id} href={`/products/?solution=${s.id}`} active={sol?.id === s.id}>{s.title}</Chip>)}
+        </nav>
+        <nav aria-label="Collection" className="mt-3 flex flex-wrap gap-2">
+          <Chip href="/products/" active={!cat && !occ && !col && !sol}>All</Chip>
           {collections.map((c) => <Chip key={c.slug} href={`/products/?collection=${c.slug}`} active={col?.slug === c.slug}>{c.name}</Chip>)}
         </nav>
         <nav aria-label="Category" className="mt-3 flex flex-wrap gap-2">
