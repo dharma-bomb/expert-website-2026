@@ -101,6 +101,18 @@
     .hide-m { display:none } .toolbar input[type=search] { min-width: 0; flex: 1 }
     .fields { grid-template-columns: 1fr }
   }
+  .ptabs { display:flex; gap:4px; padding:0 22px; border-bottom:1px solid var(--line); overflow-x:auto; position:sticky; top:0; background:#fff; z-index:2 }
+  .ptabs button { border:0; background:none; padding:12px 14px; font:inherit; font-size:13px; font-weight:600; color:var(--graphite); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap }
+  .ptabs button.on { color:var(--ink); border-bottom-color:var(--orange, #e85222) }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px }
+  .chip { display:inline-flex; align-items:center; gap:4px; background:#f1f1f3; border-radius:999px; padding:4px 6px 4px 12px; font-size:13px }
+  .chip button { border:0; background:none; cursor:pointer; font-size:16px; line-height:1; color:#666 }
+  .rte { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff }
+  .rtb { display:flex; gap:4px; padding:6px; background:#f7f7f8; border-bottom:1px solid var(--line); flex-wrap:wrap }
+  .rtb button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; font-size:12px; cursor:pointer }
+  .rtc { min-height:110px; padding:10px 12px; font-size:14px; line-height:1.5; outline:none }
+  .rtc ul, .rtc ol { padding-left:22px; margin:6px 0 }
+  .tp[hidden] { display:none }
 </style>
 </head>
 <body>
@@ -548,13 +560,13 @@ async function renderProducts() {
       Leave anything you don't know <b>empty</b>: the website then says "on request" and never guesses. Prices are ₹ per unit, <b>excluding GST</b>.</p>
     <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq || '')}" style="min-width:260px">
       <button class="btn" id="padd">+ Add product</button></div>
-    ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>On website</th><th class="hide-m">Landing page</th></tr></thead><tbody>
+    ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>Status</th><th class="hide-m">Landing page</th></tr></thead><tbody>
       ${list.map((p) => `<tr data-sku="${esc(p.sku)}" style="cursor:pointer" class="${p.visible ? '' : 'off'}">
         <td>${p.image ? `<img class="pthumb" src="${esc(imgSrc(p.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
         <td><b>${esc(p.name)}</b><div class="small muted">${esc(p.sku)}</div></td>
         <td class="hide-m">${esc(p.category || '—')}</td><td class="hide-m small">${esc((p.collections || []).map(colName).join(', ') || '—')}</td>
         <td>${p.moq == null ? '<span class="muted">On request</span>' : esc(p.moq)}</td><td>${esc(priceOf(p))}</td>
-        <td>${p.visible ? '<span class="pill Won">Shown</span>' : '<span class="pill">Hidden</span>'}</td>
+        <td>${p.visible ? '<span class="pill Won">Active</span>' : `<span class="pill">${esc(p.status === 'Draft' ? 'Draft' : 'Inactive')}</span>`}</td>
         <td class="hide-m">${p.featured ? '<span class="pill Won">★ Featured</span>' : '<span class="muted">—</span>'}</td></tr>`).join('')}
       </tbody></table>`
       : `<div class="empty">No products yet. Click <b>+ Add product</b>.<br><span class="small">Until you add the first one, the website shows its 8 sample products.</span></div>`}`;
@@ -563,84 +575,171 @@ async function renderProducts() {
   $('#view').querySelectorAll('tr[data-sku]').forEach((tr) => tr.onclick = () => editProduct(S.products.find((p) => p.sku === tr.dataset.sku)));
 }
 
+/* ---- product form helpers (tabs, rich text, multi-entry chips) ---- */
+const PTYPES = ['Physical product', 'Gift set / kit', 'Apparel', 'Accessory', 'Digital / service'];
+const SUBCATS = {
+  Apparel: ['T-shirts', 'Polo T-shirts', 'Hoodies & jackets', 'Uniforms', 'Caps'],
+  Drinkware: ['Water bottles', 'Flasks & tumblers', 'Mugs', 'Sippers'],
+  Bags: ['Backpacks', 'Laptop bags', 'Tote bags', 'Travel bags'],
+  'Welcome kits': ['Joining kits', 'Premium kits', 'Festive kits'],
+  Stationery: ['Notebooks & diaries', 'Pens', 'Desk accessories'],
+  Tech: ['Power banks', 'Headphones & speakers', 'Pen drives', 'Smart accessories'],
+};
+const COLOUR_LIST = ['Black', 'White', 'Navy', 'Blue', 'Red', 'Maroon', 'Green', 'Grey', 'Silver', 'Yellow', 'Orange', 'Brown', 'Beige'];
+const COUNTRIES = ['India', 'China', 'Vietnam', 'Bangladesh', 'Turkey', 'Indonesia', 'Thailand', 'Germany', 'USA', 'UAE'];
+const GST_RATES = ['0', '5', '12', '18', '28'];
+const STOCK_OPTS = ['In stock', 'Low stock', 'Out of stock', 'Made to order'];
+// Fixed specification fields (kept in the product's Specs list under these labels)
+const SPEC_FIELDS = [['Material', 'sp-material'], ['Size', 'sp-size'], ['Capacity', 'sp-capacity'], ['Weight', 'sp-weight'], ['Dimensions (L×W×H)', 'sp-dim'],
+  ['Model number', 'sp-model'], ['Country of origin', 'sp-country'], ['Warranty', 'sp-warranty'], ['Certifications', 'sp-cert'], ['Package contents', 'sp-pack']];
+const SAFE_TAGS = ['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'H3', 'H4', 'A'];
+function cleanHtml(h) {
+  const doc = new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html');
+  const walk = (n) => {
+    [...n.childNodes].forEach((c) => {
+      if (c.nodeType === 3) return;
+      if (c.nodeType !== 1) { c.remove(); return }
+      walk(c);
+      if (!SAFE_TAGS.includes(c.tagName)) { c.replaceWith(...c.childNodes); return }
+      const href = c.tagName === 'A' ? c.getAttribute('href') || '' : '';
+      [...c.attributes].forEach((a) => c.removeAttribute(a.name));
+      if (c.tagName === 'A') { if (/^(https?:|mailto:|tel:)/i.test(href)) { c.setAttribute('href', href); c.setAttribute('rel', 'noopener') } else c.replaceWith(...c.childNodes) }
+    });
+  };
+  walk(doc.body);
+  return doc.body.innerHTML.trim();
+}
+const rteHtml = (id, html, label) => `<div class="field" style="margin:10px 0"><label>${label}</label><div class="rte"><div class="rtb">
+  ${[['bold', '<b>B</b>'], ['italic', '<i>I</i>'], ['underline', '<u>U</u>'], ['insertUnorderedList', '• List'], ['insertOrderedList', '1. List'], ['createLink', 'Link'], ['removeFormat', 'Clear']]
+    .map(([c, t]) => `<button type="button" data-rte="${c}" data-for="${id}">${t}</button>`).join('')}</div>
+  <div class="rtc" id="${id}" contenteditable="true">${cleanHtml(html)}</div></div></div>`;
+const chipsHtml = (id, label, hint, listId) => `<div class="field" style="margin:10px 0"><label>${label}</label><div class="chips" id="${id}-box"></div>
+  <input id="${id}" placeholder="${hint}" ${listId ? `list="${listId}"` : ''} autocomplete="off"></div>`;
+
 function editProduct(orig) {
-  const p = orig ? JSON.parse(JSON.stringify(orig)) : { sku: '', name: '', category: '', collections: [], occasions: [], colours: [], branding_methods: [], specs: {}, price_tiers: [], visible: true, eco: false };
+  const p = orig ? JSON.parse(JSON.stringify(orig)) : { sku: '', name: '', category: '', collections: [], occasions: [], colours: [], branding_methods: [], specs: {}, price_tiers: [], visible: true, status: 'Active', eco: false, key_features: [], tags: [] };
+  p.key_features = p.key_features || []; p.tags = p.tags || []; p.status = p.status || (p.visible === false ? 'Inactive' : 'Active');
   if (!p.price_tiers.length) p.price_tiers.push({ min_qty: '', max_qty: '', unit_price_inr: '', lead_time_days: '' });
-  const specRows = Object.entries(p.specs || {}); if (!specRows.length) specRows.push(['', '']);
+  // split the fixed spec fields from the free-form ones
+  const fixed = {}; const extra = [];
+  Object.entries(p.specs || {}).forEach(([k, v]) => { const m = SPEC_FIELDS.find((s) => s[0].toLowerCase() === k.toLowerCase()); if (m) fixed[m[1]] = v; else extra.push([k, v]) });
+  if (!extra.length) extra.push(['', '']);
+  const chips = { 'p-feat-in': p.key_features, 'p-tags': p.tags, 'p-colours': p.colours };
   const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
   const f = (id, label, val, attrs = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val == null ? '' : val)}" ${attrs}></div>`;
+  const sel = (id, label, opts, val, blank) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${blank ? `<option value="">${blank}</option>` : ''}${opts.map((o) => `<option ${String(o) === String(val ?? '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const yn = (id, label, on) => `<label class="chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
+  const cats = [...new Set(S.products.map((x) => x.category).filter(Boolean).concat(Object.keys(SUBCATS)))];
   const drawTiers = () => p.price_tiers.map((t, i) => `<tr>
       <td><input data-t="${i}" data-k="min_qty" type="number" min="1" value="${esc(t.min_qty ?? '')}" placeholder="50"></td>
       <td><input data-t="${i}" data-k="max_qty" type="number" min="1" value="${esc(t.max_qty ?? '')}" placeholder="blank = and above"></td>
       <td><input data-t="${i}" data-k="unit_price_inr" type="number" min="0" step="0.01" value="${esc(t.unit_price_inr ?? '')}" placeholder="on request"></td>
       <td><input data-t="${i}" data-k="lead_time_days" type="number" min="0" value="${esc(t.lead_time_days ?? '')}" placeholder="on request"></td>
       <td><button class="x" type="button" data-deltier="${i}" title="Remove">×</button></td></tr>`).join('');
-  const drawSpecs = () => specRows.map(([k, v], i) => `<tr><td><input data-s="${i}" data-k="0" value="${esc(k)}" placeholder="Material"></td><td><input data-s="${i}" data-k="1" value="${esc(v)}" placeholder="Stainless steel"></td>
+  const drawSpecs = () => extra.map(([k, v], i) => `<tr><td><input data-s="${i}" data-k="0" value="${esc(k)}" placeholder="Field name"></td><td><input data-s="${i}" data-k="1" value="${esc(v)}" placeholder="Value"></td>
       <td><button class="x" type="button" data-delspec="${i}">×</button></td></tr>`).join('');
-  d.innerHTML = `<div class="hd"><div><h2 style="margin:0">${orig ? esc(orig.name) : 'New product'}</h2><div class="small muted">${orig ? esc(orig.sku) : 'Fill in what you know; leave the rest empty.'}</div></div><button class="x" id="pclose" aria-label="Close">×</button></div>
-  <form class="bd" id="pform">
-    <div class="fields">${f('p-name', 'Product name *', p.name, 'required maxlength="150"')}${f('p-sku', 'SKU *', p.sku, 'required maxlength="40" placeholder="DW-001"')}</div>
-    <div class="fields">${f('p-cat', 'Category', p.category, 'list="cats" placeholder="Drinkware"')}${f('p-tag', 'Tag (optional)', p.tag, 'maxlength="30" placeholder="Bestseller"')}</div>
-    <datalist id="cats">${[...new Set(S.products.map((x) => x.category).filter(Boolean).concat(['Apparel', 'Drinkware', 'Bags', 'Welcome kits', 'Stationery', 'Tech']))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-    <div class="field" style="margin:10px 0"><label>Collections (menu "Category" on the website)</label>
-      ${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-    <div class="field" style="margin:10px 0"><label>Solutions (the product appears when a visitor opens that solution on the website)</label>
-      ${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-    <div class="field" style="margin:10px 0"><label>Short summary (one line, shown on product cards)</label><input id="p-sum" maxlength="300" value="${esc(p.summary || '')}"></div>
-    <div class="field" style="margin:10px 0"><label>Description</label><textarea id="p-desc" rows="4" maxlength="3000">${esc(p.description || '')}</textarea></div>
-
+  const v = p.vendor || {};
+  d.innerHTML = `<div class="hd"><div><h2 style="margin:0">${orig ? esc(orig.name) : 'New product'}</h2><div class="small muted">${orig ? esc(orig.sku) : 'Fields marked * are needed for Active products.'}</div></div><button class="x" id="pclose" aria-label="Close">×</button></div>
+  <div class="ptabs" id="ptabs">${['Basic', 'Specifications', 'Pricing & commercial', 'Vendor (private)'].map((t, i) => `<button type="button" data-tab="${i}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+  <form class="bd" id="pform" novalidate>
+   <div class="tp" data-pane="0">
+    <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
+    <div class="fields">${f('p-brandname', 'Brand name *', p.brand, 'maxlength="80" list="brands" placeholder="Expert, Excoso…"')}${sel('p-ptype', 'Product type *', PTYPES, p.product_type, 'Select…')}</div>
+    <datalist id="brands">${[...new Set(S.products.map((x) => x.brand).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div class="fields"><div class="field"><label for="p-cat">Main category *</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
+      <div class="field"><label for="p-sub">Subcategory *</label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
+    <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="subs"></datalist>
+    <div class="field" style="margin:10px 0"><label for="p-sum">Short description * <span class="small muted">(one line on product cards)</span></label><textarea id="p-sum" rows="2" maxlength="300">${esc(p.summary || '')}</textarea></div>
+    ${rteHtml('p-desch', p.description_html || (p.description ? '<p>' + esc(p.description).replace(/\n+/g, '</p><p>') + '</p>' : ''), 'Full description *')}
+    ${chipsHtml('p-feat-in', 'Key features * <span class="small muted">(type one, press Enter)</span>', 'e.g. Leak-proof lid')}
+    ${chipsHtml('p-tags', 'Product tags * <span class="small muted">(Enter after each)</span>', 'e.g. onboarding, eco, premium')}
+    <div class="fields">${sel('p-status', 'Product status *', ['Active', 'Inactive', 'Draft'], p.status)}<div></div></div>
+    <div style="margin:6px 0 10px">${yn('p-feat', '<b>Featured product</b> (landing page)', p.featured)} ${yn('p-new', 'New arrival', p.new_arrival)} ${yn('p-best', 'Best seller', p.best_seller)}</div>
+    <div class="field" style="margin:10px 0"><label for="p-ftext">Landing-page headline <span class="small muted">(needed if Featured)</span></label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
+    <div class="sec"><h3>Where it appears</h3>
+     <div class="field" style="margin:10px 0"><label>Collections</label>${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Solutions (product shows when a visitor opens that solution)</label>${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>
     <div class="sec"><h3>Photo</h3>
       <div class="img">${p.image ? `<img id="p-imgprev" src="${esc(imgSrc(p.image))}" alt="">` : '<img id="p-imgprev" alt="" style="visibility:hidden">'}
         <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload photo<input type="file" accept="image/*" id="p-imgfile" hidden></label>
         <div class="field" style="margin-top:8px"><input id="p-img" value="${esc(p.image || '')}" placeholder="or paste an image link"></div>
         <div class="hint">Square, white background, at least 1200 px. Under 200 KB is best for speed.</div></div></div></div>
+   </div>
 
-    <div class="sec"><h3>Order and price</h3>
-      <div class="fields">${f('p-moq', 'Minimum order (MOQ)', p.moq, 'type="number" min="1" placeholder="on request"')}<div></div></div>
-      <table class="tiers"><thead><tr><th>From qty</th><th>To qty</th><th>₹ / unit excl. GST</th><th>Lead time (working days)</th><th></th></tr></thead><tbody id="p-tiers">${drawTiers()}</tbody></table>
-      <button class="btn ghost" type="button" id="p-addtier" style="margin-top:6px">+ Add price tier</button></div>
-
-    <div class="sec"><h3>Options</h3>
-      <div class="field" style="margin:10px 0"><label>Colours (separate with commas)</label><input id="p-colours" value="${esc(csv(p.colours))}" placeholder="Black, White, Navy"></div>
+   <div class="tp" data-pane="1" hidden>
+    <div class="fields">${f('sp-material', 'Material', fixed['sp-material'], 'maxlength="150"')}${f('sp-size', 'Size', fixed['sp-size'], 'maxlength="100"')}</div>
+    <div class="fields">${f('sp-capacity', 'Capacity', fixed['sp-capacity'], 'maxlength="100" placeholder="750 ml / 25 L"')}${f('sp-weight', 'Weight', fixed['sp-weight'], 'maxlength="100"')}</div>
+    <div class="fields">${f('sp-dim', 'Dimensions (L × W × H)', fixed['sp-dim'], 'maxlength="100" placeholder="30 × 20 × 45 cm"')}${f('sp-model', 'Model number', fixed['sp-model'], 'maxlength="100"')}</div>
+    ${chipsHtml('p-colours', 'Colours <span class="small muted">(pick or type, press Enter)</span>', 'Black', 'colourlist')}<datalist id="colourlist">${COLOUR_LIST.map((c) => `<option value="${c}">`).join('')}</datalist>
+    ${rteHtml('p-techh', p.tech_specs_html, 'Technical specifications')}
+    <div class="fields">${f('sp-country', 'Country of origin', fixed['sp-country'], 'list="countries" maxlength="60"')}${f('sp-warranty', 'Warranty details', fixed['sp-warranty'], 'maxlength="150"')}</div>
+    <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
+    <div class="fields">${f('sp-cert', 'Certifications', fixed['sp-cert'], 'maxlength="150" placeholder="ISO 9001, BIS…"')}${f('sp-pack', 'Package contents', fixed['sp-pack'], 'maxlength="200"')}</div>
+    <div class="sec"><h3>Additional specifications</h3><table class="tiers"><tbody id="p-specs">${drawSpecs()}</tbody></table>
+      <button class="btn ghost" type="button" id="p-addspec" style="margin-top:6px">+ Add field</button></div>
+    <div class="sec"><h3>Branding</h3>
       <div class="field" style="margin:10px 0"><label>Branding methods (separate with commas)</label><input id="p-brand" value="${esc(csv(p.branding_methods))}" placeholder="Laser engraving, Screen print"></div>
-      <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>
-      <label class="chk"><input type="checkbox" id="p-eco" ${p.eco ? 'checked' : ''}> Eco-friendly option</label></div>
+      ${yn('p-eco', 'Eco-friendly option', p.eco)}</div>
+   </div>
 
-    <div class="sec"><h3>Specifications</h3>
-      <table class="tiers"><tbody id="p-specs">${drawSpecs()}</tbody></table>
-      <button class="btn ghost" type="button" id="p-addspec" style="margin-top:6px">+ Add specification</button></div>
+   <div class="tp" data-pane="2" hidden>
+    <div class="hint" style="margin-bottom:6px">🔒 <b>MRP, selling price, discount and stock are private</b> (admin side only). The website shows the B2B price, MOQ, GST, lead time, customization and branding charges.</div>
+    <div class="fields">${f('p-mrp', 'MRP (₹) 🔒', p.mrp, 'type="number" min="0" step="0.01"')}${f('p-sell', 'Selling price (₹) 🔒', p.selling_price, 'type="number" min="0" step="0.01"')}</div>
+    <div class="fields">${f('p-b2b', 'B2B / corporate price (₹ per unit, excl. GST)', p.b2b_price, 'type="number" min="0" step="0.01"')}${f('p-disc', 'Discount % (auto) 🔒', '', 'readonly')}</div>
+    <div class="fields">${f('p-moq', 'MOQ (minimum order)', p.moq, 'type="number" min="1" placeholder="on request"')}${sel('p-gst', 'GST %', GST_RATES, p.gst_rate == null ? '' : String(p.gst_rate), 'Select…')}</div>
+    <div class="fields">${f('p-hsn', 'HSN code', p.hsn, 'maxlength="20"')}${sel('p-stock', 'Stock availability 🔒', STOCK_OPTS, p.stock, 'Select…')}</div>
+    <div class="fields">${f('p-sqty', 'Available quantity 🔒', p.stock_qty, 'type="number" min="0"')}${f('p-lead', 'Lead time', p.lead_time, 'maxlength="60" placeholder="10-12 working days"')}</div>
+    <div style="margin:8px 0 10px">${yn('p-bulk', 'Bulk order enquiry', p.bulk_enquiry)} ${yn('p-cust', 'Customization available', p.customization)}</div>
+    <div class="fields">${f('p-bchg', 'Branding charges', p.branding_charges, 'maxlength="100" placeholder="₹25 per piece / included"')}<div></div></div>
+    <div class="sec"><h3>Quantity price slabs <span class="small muted" style="font-weight:400">· optional, overrides the single B2B price</span></h3>
+      <table class="tiers"><thead><tr><th>From qty</th><th>To qty</th><th>₹ / unit excl. GST</th><th>Lead time (working days)</th><th></th></tr></thead><tbody id="p-tiers">${drawTiers()}</tbody></table>
+      <button class="btn ghost" type="button" id="p-addtier" style="margin-top:6px">+ Add price slab</button></div>
+   </div>
 
-    <div class="sec"><h3>Tax (from Accounts)</h3>
-      <div class="fields">${f('p-hsn', 'HSN code', p.hsn, 'maxlength="20" placeholder="on request"')}${f('p-gst', 'GST %', p.gst_rate, 'type="number" min="0" max="28" step="0.1" placeholder="on request"')}</div></div>
-
-    <div class="sec"><h3>Home page</h3>
-      <label class="chk" style="font-size:14px"><input type="checkbox" id="p-feat" ${p.featured ? 'checked' : ''}> <b>Show on landing page</b> (the "Order online" section)</label>
-      <div class="field" style="margin:10px 0"><label for="p-ftext">Headline for the landing page</label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
-      <div class="hint">One short, punchy line (up to 120 characters). Keep 3–6 products ticked for the best look.</div></div>
-
-    <div class="sec" style="background:#fff8f4;border-radius:12px;padding:14px"><h3>Vendor details <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
-      <div class="fields">${f('p-vname', 'Vendor name', (p.vendor || {}).name, 'maxlength="150"')}${f('p-vcontact', 'Contact person', (p.vendor || {}).contact, 'maxlength="100"')}</div>
-      <div class="fields">${f('p-vphone', 'Phone', (p.vendor || {}).phone, 'maxlength="30"')}${f('p-vemail', 'Email', (p.vendor || {}).email, 'type="email" maxlength="150"')}</div>
-      <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', (p.vendor || {}).cost, 'type="number" min="0" step="0.01"')}<div></div></div>
-      <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="2" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc((p.vendor || {}).notes || '')}</textarea></div></div>
-
-    <div class="sec"><label class="chk" style="font-size:14px"><input type="checkbox" id="p-vis" ${p.visible !== false ? 'checked' : ''}> <b>Show on website</b></label>
-      ${orig ? `<div class="hint">Last saved by ${esc(orig.updatedBy || '—')} ${orig.updatedAt ? '· ' + esc(fmtTime(orig.updatedAt)) : ''}</div>` : ''}</div>
-
-    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
+   <div class="tp" data-pane="3" hidden>
+    <div style="background:#fff8f4;border-radius:12px;padding:14px"><h3 style="margin:0 0 6px">Vendor details <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
+      <div class="fields">${f('p-vname', 'Vendor name', v.name, 'maxlength="150"')}${f('p-vcontact', 'Contact person', v.contact, 'maxlength="100"')}</div>
+      <div class="fields">${f('p-vphone', 'Phone', v.phone, 'maxlength="30"')}${f('p-vemail', 'Email', v.email, 'type="email" maxlength="150"')}</div>
+      <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', v.cost, 'type="number" min="0" step="0.01"')}<div></div></div>
+      <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="3" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc(v.notes || '')}</textarea></div></div>
+   </div>
+   ${orig ? `<div class="hint" style="margin-top:12px">Last saved by ${esc(orig.updatedBy || '—')} ${orig.updatedAt ? '· ' + esc(fmtTime(orig.updatedAt)) : ''}</div>` : ''}
+   <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
       ${orig && isAdmin() ? '<button class="btn ghost" type="button" id="pdel" style="margin-left:auto;color:var(--red)">Delete</button>' : ''}</div>
   </form>`;
   const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') };
   $('#pclose').onclick = $('#pcancel').onclick = close;
+  const showTab = (i) => { d.querySelectorAll('.tp').forEach((el) => el.hidden = el.dataset.pane !== String(i)); d.querySelectorAll('#ptabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === String(i))); d.scrollTop = 0 };
+  d.querySelectorAll('#ptabs button').forEach((b) => b.onclick = () => showTab(+b.dataset.tab));
+  // chips (key features, tags, colours)
+  Object.keys(chips).forEach((id) => {
+    const draw = () => { $('#' + id + '-box').innerHTML = chips[id].map((c, i) => `<span class="chip">${esc(c)}<button type="button" data-rm="${i}" aria-label="Remove">×</button></span>`).join(''); $('#' + id + '-box').querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { chips[id].splice(+b.dataset.rm, 1); draw() }) };
+    const add = () => { const el = $('#' + id); el.value.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!chips[id].some((c) => c.toLowerCase() === x.toLowerCase())) chips[id].push(x) }); el.value = ''; draw() };
+    $('#' + id).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add() } };
+    $('#' + id).onchange = add; $('#' + id).onblur = add;
+    draw();
+  });
+  // rich text
+  d.querySelectorAll('[data-rte]').forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => {
+    const c = b.dataset.rte; $('#' + b.dataset.for).focus();
+    if (c === 'createLink') { const u = prompt('Link address (https://…)'); if (u && /^(https?:|mailto:|tel:)/i.test(u)) document.execCommand('createLink', false, u) } else document.execCommand(c);
+  } });
+  d.querySelectorAll('.rtc').forEach((el) => el.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')) }));
+  // subcategory suggestions, discount
+  const subs = () => { $('#subs').innerHTML = (SUBCATS[$('#p-cat').value] || [...new Set(S.products.filter((x) => x.category === $('#p-cat').value).map((x) => x.subcategory).filter(Boolean))]).map((c) => `<option value="${esc(c)}">`).join('') };
+  $('#p-cat').oninput = subs; subs();
+  const disc = () => { const m = +$('#p-mrp').value, s = $('#p-sell').value; $('#p-disc').value = m > 0 && s !== '' ? Math.max(0, Math.round((1 - +s / m) * 1000) / 10) + ' %' : '' };
+  $('#p-mrp').oninput = $('#p-sell').oninput = disc; disc();
   const wireRows = () => {
     d.querySelectorAll('[data-t]').forEach((el) => el.oninput = () => { p.price_tiers[el.dataset.t][el.dataset.k] = el.value });
     d.querySelectorAll('[data-deltier]').forEach((el) => el.onclick = () => { p.price_tiers.splice(+el.dataset.deltier, 1); $('#p-tiers').innerHTML = drawTiers(); wireRows() });
-    d.querySelectorAll('[data-s]').forEach((el) => el.oninput = () => { specRows[el.dataset.s][el.dataset.k] = el.value });
-    d.querySelectorAll('[data-delspec]').forEach((el) => el.onclick = () => { specRows.splice(+el.dataset.delspec, 1); $('#p-specs').innerHTML = drawSpecs(); wireRows() });
+    d.querySelectorAll('[data-s]').forEach((el) => el.oninput = () => { extra[el.dataset.s][el.dataset.k] = el.value });
+    d.querySelectorAll('[data-delspec]').forEach((el) => el.onclick = () => { extra.splice(+el.dataset.delspec, 1); $('#p-specs').innerHTML = drawSpecs(); wireRows() });
   };
   wireRows();
   $('#p-addtier').onclick = () => { const last = p.price_tiers[p.price_tiers.length - 1]; p.price_tiers.push({ min_qty: last && last.max_qty ? +last.max_qty + 1 : '', max_qty: '', unit_price_inr: '', lead_time_days: '' }); $('#p-tiers').innerHTML = drawTiers(); wireRows() };
-  $('#p-addspec').onclick = () => { specRows.push(['', '']); $('#p-specs').innerHTML = drawSpecs(); wireRows() };
+  $('#p-addspec').onclick = () => { extra.push(['', '']); $('#p-specs').innerHTML = drawSpecs(); wireRows() };
   $('#p-img').oninput = () => { const pr = $('#p-imgprev'); pr.src = imgSrc($('#p-img').value); pr.style.visibility = $('#p-img').value ? 'visible' : 'hidden' };
   $('#p-imgfile').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -649,27 +748,45 @@ function editProduct(orig) {
     try { const r = await api('api_uploadImage', await readFile(file)); $('#p-img').value = r.url; $('#p-img').oninput(); toast('Photo uploaded — click Save product') } catch (err) { fail(err) }
   };
   if (orig && isAdmin()) $('#pdel').onclick = async () => {
-    if (!confirm('Delete "' + orig.name + '"? It disappears from the website. To keep it but hide it, untick "Show on website" instead.')) return;
+    if (!confirm('Delete "' + orig.name + '"? It disappears from the website. To keep it but hide it, set the status to Inactive instead.')) return;
     try { await api('api_deleteProduct', orig.sku); S.products = S.products.filter((x) => x.sku !== orig.sku); close(); toast('Deleted'); renderProducts() } catch (err) { fail(err) }
   };
   $('#pform').onsubmit = async (e) => {
     e.preventDefault();
     const b = $('#psave'); b.disabled = true;
+    const stop = (tab, msg) => { b.disabled = false; showTab(tab); fail(new Error(msg)) };
+    const val = (id) => $('#' + id).value.trim();
+    const html = (id) => { const t = cleanHtml($('#' + id).innerHTML); return $('#' + id).textContent.trim() ? t : '' };
+    const status = val('p-status');
+    if (!val('p-name')) return stop(0, 'Enter the product name.');
+    if (!val('p-sku')) return stop(0, 'Enter the product SKU / code.');
+    if (status === 'Active') {
+      const need = [['p-brandname', 'Brand name'], ['p-ptype', 'Product type'], ['p-cat', 'Main category'], ['p-sub', 'Subcategory'], ['p-sum', 'Short description']];
+      for (const [id, n] of need) if (!val(id)) return stop(0, n + ' is needed for an Active product (or set the status to Draft).');
+      if (!html('p-desch')) return stop(0, 'Full description is needed for an Active product (or set the status to Draft).');
+      if (!chips['p-feat-in'].length) return stop(0, 'Add at least one key feature (or set the status to Draft).');
+      if (!chips['p-tags'].length) return stop(0, 'Add at least one product tag (or set the status to Draft).');
+    }
+    if ($('#p-feat').checked && !val('p-ftext')) return stop(0, 'Add a headline for the landing page, or untick "Featured product".');
     const tiers = p.price_tiers.filter((t) => String(t.min_qty).trim() !== '');
-    for (const t of tiers) if (t.max_qty !== '' && t.max_qty != null && +t.max_qty < +t.min_qty) { b.disabled = false; return fail(new Error('In a price tier, "To qty" must be more than "From qty".')) }
+    for (const t of tiers) if (t.max_qty !== '' && t.max_qty != null && +t.max_qty < +t.min_qty) return stop(2, 'In a price slab, "To qty" must be more than "From qty".');
+    const specs = {};
+    SPEC_FIELDS.forEach(([label, id]) => { if (val(id)) specs[label] = val(id) });
+    extra.forEach(([k, v2]) => { if (k.trim() && v2.trim()) specs[k.trim()] = v2.trim() });
     const data = {
       originalSku: orig ? orig.sku : '', name: $('#p-name').value, sku: $('#p-sku').value, slug: orig ? orig.slug : '',
-      category: $('#p-cat').value, tag: $('#p-tag').value, summary: $('#p-sum').value, description: $('#p-desc').value,
+      brand: val('p-brandname'), product_type: val('p-ptype'), category: val('p-cat'), subcategory: val('p-sub'), summary: val('p-sum'),
+      description_html: html('p-desch'), description: $('#p-desch').innerText.trim(), key_features: chips['p-feat-in'], tags: chips['p-tags'], status,
+      featured: $('#p-feat').checked, featured_text: $('#p-ftext').value, new_arrival: $('#p-new').checked, best_seller: $('#p-best').checked,
       collections: [...d.querySelectorAll('[data-col]:checked')].map((x) => x.dataset.col),
       occasions: [...d.querySelectorAll('[data-occ]:checked')].map((x) => x.dataset.occ),
-      colours: uncsv($('#p-colours').value), branding_methods: uncsv($('#p-brand').value),
-      specs: Object.fromEntries(specRows.filter(([k, v]) => k.trim() && v.trim())),
-      hsn: $('#p-hsn').value, gst_rate: $('#p-gst').value, moq: $('#p-moq').value, price_tiers: tiers,
-      eco: $('#p-eco').checked, image: $('#p-img').value, visible: $('#p-vis').checked,
-      featured: $('#p-feat').checked, featured_text: $('#p-ftext').value,
+      image: $('#p-img').value, colours: chips['p-colours'], specs, tech_specs_html: html('p-techh'),
+      branding_methods: uncsv($('#p-brand').value), eco: $('#p-eco').checked,
+      mrp: val('p-mrp'), selling_price: val('p-sell'), b2b_price: val('p-b2b'), moq: val('p-moq'), gst_rate: val('p-gst'), hsn: val('p-hsn'),
+      stock: val('p-stock'), stock_qty: val('p-sqty'), lead_time: val('p-lead'), bulk_enquiry: $('#p-bulk').checked, customization: $('#p-cust').checked,
+      branding_charges: val('p-bchg'), price_tiers: tiers, visible: status === 'Active', tag: orig ? orig.tag : '',
       vendor: { name: $('#p-vname').value, contact: $('#p-vcontact').value, phone: $('#p-vphone').value, email: $('#p-vemail').value, cost: $('#p-vcost').value, notes: $('#p-vnotes').value },
     };
-    if (data.featured && !data.featured_text.trim()) { b.disabled = false; return fail(new Error('Add a headline for the landing page, or untick "Show on landing page".')) }
     try {
       const saved = await api('api_saveProduct', data);
       const i = S.products.findIndex((x) => x.sku === data.originalSku);

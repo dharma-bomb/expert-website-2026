@@ -44,7 +44,7 @@ function productLd(p: Product) {
     name: p.name, sku: p.sku, description: p.description || p.summary, url: abs(productPath(p)),
     ...(p.image && { image: imageUrl(p.image) }),
     ...(p.category && { category: p.category }),
-    brand: { '@type': 'Brand', name: site.shortName },
+    brand: { '@type': 'Brand', name: p.brand || site.shortName },
     ...(prices.length > 0 && {
       offers: {
         '@type': 'AggregateOffer', priceCurrency: 'INR',
@@ -88,6 +88,8 @@ export function feedProduct(p: Product) {
     occasions: p.occasions, colours: p.colours, branding_methods: p.branding_methods, specs: p.specs,
     hsn: p.hsn, gst_rate: p.gst_rate, moq: p.moq, moq_display: p.moq == null ? 'MOQ on request' : `${p.moq} units`,
     lowest_unit_price_inr: lowestPrice(p), price_tiers: tiers, eco: p.eco, currency: 'INR', prices_exclude_gst: true,
+    brand: p.brand ?? null, product_type: p.product_type ?? null, subcategory: p.subcategory ?? null, key_features: p.key_features ?? [], tags: p.tags ?? [],
+    lead_time: p.lead_time ?? null, customization_available: p.customization === true, branding_charges: p.branding_charges ?? null,
   }
 }
 

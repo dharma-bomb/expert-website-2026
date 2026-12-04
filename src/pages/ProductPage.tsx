@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Check, Minus, Plus, Package, ShieldCheck, Truck, Receipt, MessageCircle, Share2 } from 'lucide-react'
 import { Shell } from '../components/layout/Shell'
 import { Button, SmartImage } from '../components/ui'
-import { formatINR, moqLabel, products, slugify, type PriceTier, type Product } from '../catalog/catalog'
+import { cleanHtml, formatINR, moqLabel, products, slugify, type PriceTier, type Product } from '../catalog/catalog'
 import { quoteList } from '../catalog/quoteList'
 import { img } from '../content/content'
 import { site } from '../config/site'
@@ -35,6 +35,10 @@ export function ProductPage({ p }: { p: Product }) {
     ['Minimum order', p.moq == null ? 'On request' : `${p.moq} pieces`],
     ['HSN code', p.hsn ?? 'On request'],
     ['GST', p.gst_rate == null ? 'On request' : `${p.gst_rate}%`],
+    ...(p.brand ? [['Brand', p.brand] as [string, string]] : []),
+    ...(p.lead_time ? [['Lead time', p.lead_time] as [string, string]] : []),
+    ...(p.customization ? [['Customization', 'Available'] as [string, string]] : []),
+    ...(p.branding_charges ? [['Branding charges', p.branding_charges] as [string, string]] : []),
   ]
   const leadDays = p.price_tiers.map((t) => t.lead_time_days).filter((d): d is number => d != null)
   const leadText = leadDays.length ? `${Math.min(...leadDays)}${Math.max(...leadDays) !== Math.min(...leadDays) ? `–${Math.max(...leadDays)}` : ''} working days` : null
@@ -51,7 +55,7 @@ export function ProductPage({ p }: { p: Product }) {
           <Gallery p={p} />
 
           <div>
-            <p className="eyebrow">{p.category || 'Corporate gifts'}{p.tag ? ` · ${p.tag}` : ''}</p>
+            <p className="eyebrow">{p.category || 'Corporate gifts'}{p.subcategory ? ` · ${p.subcategory}` : ''}{p.tag ? ` · ${p.tag}` : ''}</p>
             <h1 className="display mt-4 text-[clamp(2rem,3.6vw,3.1rem)]">{p.name}</h1>
             {p.summary && <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-graphite">{p.summary}</p>}
 
@@ -77,7 +81,14 @@ export function ProductPage({ p }: { p: Product }) {
         <div className="mt-24 grid gap-14 border-t border-line pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
           <div>
             <h2 className="display text-[1.9rem]">About this product</h2>
-            <div className="mt-5 space-y-4 leading-relaxed text-graphite">{(p.description || p.summary).split(/\n+/).map((para, i) => <p key={i}>{para}</p>)}</div>
+            {p.description_html
+              ? <div className="rich mt-5 space-y-4 leading-relaxed text-graphite" dangerouslySetInnerHTML={{ __html: cleanHtml(p.description_html) }} />
+              : <div className="mt-5 space-y-4 leading-relaxed text-graphite">{(p.description || p.summary).split(/\n+/).map((para, i) => <p key={i}>{para}</p>)}</div>}
+
+            {(p.key_features?.length ?? 0) > 0 && (
+              <div className="mt-8"><h3 className={LABEL}>Key features</h3>
+                <ul className="mt-3 space-y-2 text-[15px] text-ink">{p.key_features!.map((k) => <li key={k} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-orange" aria-hidden />{k}</li>)}</ul></div>
+            )}
 
             {(p.branding_methods.length > 0 || p.occasions.length > 0) && (
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
@@ -103,6 +114,7 @@ export function ProductPage({ p }: { p: Product }) {
                 </div>
               ))}
             </dl>
+            {p.tech_specs_html && <div className="mt-8"><h3 className={LABEL}>Technical specifications</h3><div className="rich mt-3 text-sm leading-relaxed text-graphite" dangerouslySetInnerHTML={{ __html: cleanHtml(p.tech_specs_html) }} /></div>}
             <Share p={p} />
           </div>
         </div>
@@ -159,6 +171,8 @@ function PriceBlock({ p }: { p: Product }) {
       <p className="mt-3 flex flex-wrap gap-2 text-[13px]">
         <span className="rounded-full bg-smoke px-3 py-1 font-medium">{moqLabel(p)}</span>
         {p.eco && <span className="rounded-full bg-[#dcfce7] px-3 py-1 font-medium text-[#166534]">Eco-friendly</span>}
+        {p.customization && <span className="rounded-full bg-smoke px-3 py-1 font-medium">Customization available</span>}
+        {p.bulk_enquiry && <span className="rounded-full bg-smoke px-3 py-1 font-medium">Bulk orders welcome</span>}
         {p.price_tiers.length > 1 && base != null && <span className="rounded-full bg-peach px-3 py-1 font-medium">Lower prices for bigger orders</span>}
       </p>
 

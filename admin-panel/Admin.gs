@@ -464,18 +464,43 @@ function api_uploadImage(file) {
 const CAT_HEAD = ['SKU', 'Slug', 'Name', 'Category', 'Collections', 'Tag', 'Summary', 'Description', 'Occasions', 'Colours',
   'Branding methods', 'Specs', 'HSN', 'GST %', 'MOQ', 'Price tiers', 'Eco', 'Image', 'Show on website', 'Updated by', 'Updated at',
   'Show on landing page', 'Landing page text',                                        // read by the website
-  'Vendor name', 'Vendor contact person', 'Vendor phone', 'Vendor email', 'Vendor cost price (₹)', 'Vendor notes'];   // admin panel only
+  'Vendor name', 'Vendor contact person', 'Vendor phone', 'Vendor email', 'Vendor cost price (₹)', 'Vendor notes',   // admin panel only
+  'Brand', 'Product type', 'Subcategory', 'Full description (HTML)', 'Key features', 'Search tags', 'Status', 'New arrival', 'Best seller',
+  'Technical specifications (HTML)',                                                  // read by the website (the website script picks columns by NAME)
+  'MRP (₹)', 'Selling price (₹)', 'B2B price (₹)', 'Discount %', 'Stock availability', 'Available quantity',   // private: MRP, selling price, discount, stock never go to the website
+  'Lead time', 'Bulk order enquiry', 'Customization available', 'Branding charges'];
 const VENDOR_FROM = 23;   // 0-based index of the first vendor column; the website script stops before it
 
 function catalogSheet_() {
   const sh = sheet_(CATALOG_TAB, CAT_HEAD);
-  if (sh.getLastColumn() < CAT_HEAD.length || String(sh.getRange(1, 1).getValue()) !== 'SKU') {
+  const have = sh.getLastColumn();
+  if (have < CAT_HEAD.length || String(sh.getRange(1, 1).getValue()) !== 'SKU') {
     if (sh.getMaxColumns() < CAT_HEAD.length) sh.insertColumnsAfter(sh.getMaxColumns(), CAT_HEAD.length - sh.getMaxColumns());
-    sh.getRange(1, 1, 1, CAT_HEAD.length).setValues([CAT_HEAD]).setFontWeight('bold').setBackground('#111112').setFontColor('#ffffff');
+    const from = String(sh.getRange(1, 1).getValue()) !== 'SKU' ? 0 : have;   // only add the missing headers
+    sh.getRange(1, from + 1, 1, CAT_HEAD.length - from).setValues([CAT_HEAD.slice(from)]).setFontWeight('bold').setBackground('#111112').setFontColor('#ffffff');
     sh.setFrozenRows(1);
   }
   return sh;
 }
+/** Keeps only safe formatting tags in rich text (the website cleans it again before showing it). */
+function html_(v, n) {
+  let s = String(v == null ? '' : v).slice(0, n || 8000);
+  s = s.replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '');
+  s = s.replace(/<\/?([a-z0-9]+)([^>]*)>/gi, function (m, tag, attrs) {
+    tag = tag.toLowerCase();
+    const close = m.charAt(1) === '/';
+    if (['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'h3', 'h4'].indexOf(tag) >= 0) return close ? '</' + tag + '>' : '<' + tag + '>';
+    if (tag === 'a') {
+      if (close) return '</a>';
+      const h = (attrs.match(/href\s*=\s*"([^"]*)"/i) || attrs.match(/href\s*=\s*'([^']*)'/i) || [])[1] || '';
+      return /^(https?:|mailto:|tel:)/i.test(h) ? '<a href="' + h.replace(/"/g, '&quot;') + '" rel="noopener">' : '';
+    }
+    return '';
+  });
+  return s.trim();
+}
+function yes_(v) { return /^(yes|true|1)$/i.test(String(v == null ? '' : v)); }
+function lines_(v) { return String(v || '').split('\n').map(function (x) { return x.trim(); }).filter(String); }
 function list_(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
 function num_(v) { const s = String(v == null ? '' : v).replace(/[₹,\s]/g, ''); if (s === '' || /request/i.test(s)) return null; const n = Number(s); return isFinite(n) ? n : null; }
 function slug_(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
@@ -508,6 +533,13 @@ function rowToProduct_(r) {
     featured: /^(yes|true|1)$/i.test(String(r[21] || '')), featured_text: String(r[22] || ''),
     vendor: { name: String(r[23] || ''), contact: String(r[24] || ''), phone: String(r[25] || '').replace(/^'/, ''), email: String(r[26] || ''),
       cost: r[27] === '' || r[27] == null ? '' : String(r[27]), notes: String(r[28] || '') },
+    brand: String(r[29] || ''), product_type: String(r[30] || ''), subcategory: String(r[31] || ''), description_html: String(r[32] || ''),
+    key_features: lines_(r[33]), tags: list_(r[34]), status: String(r[35] || '') || (/^(no|false|0)$/i.test(String(r[18])) ? 'Inactive' : 'Active'),
+    new_arrival: yes_(r[36]), best_seller: yes_(r[37]), tech_specs_html: String(r[38] || ''),
+    mrp: r[39] === '' || r[39] == null ? '' : String(r[39]), selling_price: r[40] === '' || r[40] == null ? '' : String(r[40]),
+    b2b_price: r[41] === '' || r[41] == null ? '' : String(r[41]), discount: r[42] === '' || r[42] == null ? '' : String(r[42]),
+    stock: String(r[43] || ''), stock_qty: r[44] === '' || r[44] == null ? '' : String(r[44]),
+    lead_time: String(r[45] || ''), bulk_enquiry: yes_(r[46]), customization: yes_(r[47]), branding_charges: String(r[48] || ''),
   };
 }
 function api_products() {
@@ -542,14 +574,23 @@ function api_saveProduct(p) {
   }).sort(function (a, b) { return a.min_qty - b.min_qty; });
   const specs = Object.keys(p.specs || {}).filter(function (k) { return String(k).trim() && String(p.specs[k]).trim(); })
     .map(function (k) { return clean_(k, 60) + ': ' + clean_(p.specs[k], 200); }).join('\n');
+  const status = ['Active', 'Inactive', 'Draft'].indexOf(p.status) >= 0 ? p.status : (p.visible === false ? 'Inactive' : 'Active');
   const join = function (a) { return (a || []).map(function (x) { return clean_(x, 80); }).filter(String).join(', '); };
   const row = [sku, slug, name, clean_(p.category, 60), join((p.collections || []).map(slug_)), clean_(p.tag, 30), clean_(p.summary, 300),
-    clean_(p.description, 3000), join(p.occasions), join(p.colours), join(p.branding_methods), specs,
+    clean_(p.description || String(p.description_html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), 3000), join(p.occasions), join(p.colours), join(p.branding_methods), specs,
     clean_(p.hsn, 20), num_(p.gst_rate) == null ? '' : num_(p.gst_rate), num_(p.moq) == null ? '' : num_(p.moq), tiersText_(tiers),
-    p.eco ? 'Yes' : 'No', clean_(p.image, 500), p.visible === false ? 'No' : 'Yes', m.name, new Date(),
+    p.eco ? 'Yes' : 'No', clean_(p.image, 500), status === 'Active' ? 'Yes' : 'No', m.name, new Date(),
     p.featured ? 'Yes' : 'No', clean_(p.featured_text, 200)];
   const v = p.vendor || {};
   row.push(clean_(v.name, 150), clean_(v.contact, 100), clean_(v.phone, 30), clean_(v.email, 150), num_(v.cost) == null ? '' : num_(v.cost), clean_(v.notes, 2000));
+  const mrp = num_(p.mrp), sell = num_(p.selling_price), b2b = num_(p.b2b_price);
+  const disc = mrp && sell != null && mrp > 0 ? Math.max(0, Math.round((1 - sell / mrp) * 1000) / 10) : '';   // auto-calculated
+  row.push(clean_(p.brand, 80), clean_(p.product_type, 60), clean_(p.subcategory, 80), html_(p.description_html, 8000),
+    (p.key_features || []).map(function (x) { return clean_(x, 150); }).filter(String).join('\n'), join(p.tags),
+    status, p.new_arrival ? 'Yes' : 'No', p.best_seller ? 'Yes' : 'No', html_(p.tech_specs_html, 8000),
+    mrp == null ? '' : mrp, sell == null ? '' : sell, b2b == null ? '' : b2b, disc,
+    clean_(p.stock, 30), num_(p.stock_qty) == null ? '' : num_(p.stock_qty),
+    clean_(p.lead_time, 60), p.bulk_enquiry ? 'Yes' : 'No', p.customization ? 'Yes' : 'No', clean_(p.branding_charges, 100));
   const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
   sh.getRange(target, 1, 1, 15).setNumberFormat('@');   // keep SKU, HSN etc. as typed
   sh.getRange(target, 26).setNumberFormat('@');         // vendor phone

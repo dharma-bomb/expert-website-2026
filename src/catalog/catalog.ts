@@ -30,6 +30,37 @@ export type Product = {
   featured?: boolean
   /** One-line headline for the home page card. */
   featured_text?: string | null
+  brand?: string | null
+  product_type?: string | null
+  subcategory?: string | null
+  /** Rich text from the admin (cleaned again by cleanHtml before it is shown). */
+  description_html?: string
+  key_features?: string[]
+  tags?: string[]
+  new_arrival?: boolean
+  best_seller?: boolean
+  tech_specs_html?: string
+  b2b_price?: number | null
+  lead_time?: string | null
+  bulk_enquiry?: boolean
+  customization?: boolean
+  branding_charges?: string | null
+}
+
+/** Keeps only safe formatting tags from admin rich text (also runs in the prerender, without a DOM). */
+export function cleanHtml(h: string | undefined | null): string {
+  let s = String(h ?? '').replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '')
+  s = s.replace(/<\/?([a-z0-9]+)([^>]*)>/gi, (m, tag: string, attrs: string) => {
+    const t = tag.toLowerCase(); const close = m[1] === '/'
+    if (['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'h3', 'h4'].includes(t)) return close ? `</${t}>` : `<${t}>`
+    if (t === 'a') {
+      if (close) return '</a>'
+      const href = (/href\s*=\s*"([^"]*)"/i.exec(attrs) || /href\s*=\s*'([^']*)'/i.exec(attrs) || [])[1] || ''
+      return /^(https?:|mailto:|tel:)/i.test(href) ? `<a href="${href.replace(/"/g, '&quot;')}" rel="noopener">` : ''
+    }
+    return ''
+  })
+  return s.trim()
 }
 
 /**
@@ -48,6 +79,11 @@ function normalise(list: Product[]): Product[] {
     specs: p.specs || {}, price_tiers: p.price_tiers || [], hsn: p.hsn || null, gst_rate: p.gst_rate ?? null, moq: p.moq ?? null,
     eco: p.eco === true, image: p.image || null,
     featured: p.featured === true, featured_text: p.featured_text || null,
+    brand: p.brand || null, product_type: p.product_type || null, subcategory: p.subcategory || null,
+    description_html: cleanHtml(p.description_html), key_features: p.key_features || [], tags: p.tags || [],
+    new_arrival: p.new_arrival === true, best_seller: p.best_seller === true, tech_specs_html: cleanHtml(p.tech_specs_html),
+    b2b_price: p.b2b_price ?? null, lead_time: p.lead_time || null, bulk_enquiry: p.bulk_enquiry === true,
+    customization: p.customization === true, branding_charges: p.branding_charges || null,
   }))
 }
 

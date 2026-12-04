@@ -66,6 +66,10 @@ export function publicProduct(p) {
       lead_time_display: t.lead_time_days == null ? 'Lead time on request' : `${t.lead_time_days} working days`,
     })),
     eco: p.eco === true, currency: 'INR', prices_exclude_gst: true,
+    brand: p.brand ?? null, product_type: p.product_type ?? null, subcategory: p.subcategory ?? null,
+    key_features: p.key_features || [], tags: p.tags || [],
+    lead_time: p.lead_time ?? null, customization_available: p.customization === true, bulk_orders_welcome: p.bulk_enquiry === true,
+    branding_charges: p.branding_charges ?? null,
   }
 }
 

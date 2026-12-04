@@ -194,25 +194,45 @@ function catalog_() {
     const sh = book_().getSheetByName(CATALOG_TAB);
     const products = [];
     if (sh && sh.getLastRow() > 1) {
-      // Columns A–W only (product + landing page). Vendor columns (X onwards) are never sent to the website.
-      const width = Math.min(23, sh.getMaxColumns());
-      sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues().forEach(function (r) {
-        const sku = String(r[0]).trim(), name = String(r[2]).trim();
-        if (!sku || !name || /^(no|false|0)$/i.test(String(r[18]))) return;
+      // Picks columns by their HEADER NAME. Only the names below are public; vendor details, MRP, selling price,
+      // discount % and stock are never sent to the website.
+      const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+      const col = {};
+      vals[0].forEach(function (h, i) { col[String(h).trim()] = i; });
+      const yes = function (v) { return /^(yes|true|1)$/i.test(String(v == null ? '' : v)); };
+      vals.slice(1).forEach(function (row) {
+        const get = function (h) { return col[h] == null ? '' : row[col[h]]; };
+        const sku = String(get('SKU')).trim(), name = String(get('Name')).trim();
+        const status = String(get('Status')).trim();
+        const hidden = status ? status !== 'Active' : /^(no|false|0)$/i.test(String(get('Show on website')));
+        if (!sku || !name || hidden) return;
         const specs = {};
-        String(r[11] || '').split('\n').forEach(function (line) { const i = line.indexOf(':'); if (i > 0) specs[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
-        const tiers = String(r[15] || '').split('\n').map(function (line) {
+        String(get('Specs') || '').split('\n').forEach(function (line) { const i = line.indexOf(':'); if (i > 0) specs[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
+        let tiers = String(get('Price tiers') || '').split('\n').map(function (line) {
           const p = line.split('|').map(function (x) { return x.trim(); });
           const q = (p[0] || '').replace(/\s/g, '').match(/^(\d+)(?:-(\d+)|\+)?$/);
           return q ? { min_qty: +q[1], max_qty: q[2] ? +q[2] : null, unit_price_inr: num_(p[1]), lead_time_days: num_(p[2]) } : null;
         }).filter(Boolean);
+        const moq = num_(get('MOQ')), b2b = num_(get('B2B price (₹)')), leadText = String(get('Lead time') || '').trim();
+        if (!tiers.length && b2b != null) {   // no price tiers: show the B2B price from the MOQ
+          const d = leadText.match(/\d+/);
+          tiers = [{ min_qty: moq || 1, max_qty: null, unit_price_inr: b2b, lead_time_days: d ? +d[0] : null }];
+        }
+        const newA = yes(get('New arrival')), best = yes(get('Best seller'));
         products.push({
-          sku: sku, slug: slug_(r[1] || name), name: name, category: String(r[3]).trim() || null,
-          collections: list_(r[4]).map(slug_), tag: String(r[5]).trim() || null, summary: String(r[6] || ''), description: String(r[7] || ''),
-          occasions: list_(r[8]), colours: list_(r[9]), branding_methods: list_(r[10]), specs: specs,
-          hsn: String(r[12]).trim() || null, gst_rate: num_(r[13]), moq: num_(r[14]), price_tiers: tiers,
-          eco: /^(yes|true|1)$/i.test(String(r[16])), image: String(r[17]).trim() || null,
-          featured: /^(yes|true|1)$/i.test(String(r[21] || '')), featured_text: String(r[22] || '').trim() || null,
+          sku: sku, slug: slug_(get('Slug') || name), name: name, category: String(get('Category')).trim() || null,
+          collections: list_(get('Collections')).map(slug_), tag: String(get('Tag')).trim() || (best ? 'Bestseller' : (newA ? 'New' : null)),
+          summary: String(get('Summary') || ''), description: String(get('Description') || ''),
+          occasions: list_(get('Occasions')), colours: list_(get('Colours')), branding_methods: list_(get('Branding methods')), specs: specs,
+          hsn: String(get('HSN')).trim() || null, gst_rate: num_(get('GST %')), moq: moq, price_tiers: tiers,
+          eco: yes(get('Eco')), image: String(get('Image')).trim() || null,
+          featured: yes(get('Show on landing page')), featured_text: String(get('Landing page text') || '').trim() || null,
+          brand: String(get('Brand')).trim() || null, product_type: String(get('Product type')).trim() || null,
+          subcategory: String(get('Subcategory')).trim() || null, description_html: String(get('Full description (HTML)') || ''),
+          key_features: String(get('Key features') || '').split('\n').map(function (x) { return x.trim(); }).filter(String),
+          tags: list_(get('Search tags')), new_arrival: newA, best_seller: best, tech_specs_html: String(get('Technical specifications (HTML)') || ''),
+          b2b_price: b2b, lead_time: leadText || null, bulk_enquiry: yes(get('Bulk order enquiry')),
+          customization: yes(get('Customization available')), branding_charges: String(get('Branding charges') || '').trim() || null,
         });
       });
     }
