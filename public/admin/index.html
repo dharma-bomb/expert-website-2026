@@ -112,7 +112,7 @@
   .rtb button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; font-size:12px; cursor:pointer }
   .rtc { min-height:110px; padding:10px 12px; font-size:14px; line-height:1.5; outline:none }
   .rtc ul, .rtc ol { padding-left:22px; margin:6px 0 }
-  .tp[hidden] { display:none }
+  .tp[hidden], [data-spf][hidden] { display:none }
 </style>
 </head>
 <body>
@@ -590,8 +590,18 @@ const COUNTRIES = ['India', 'China', 'Vietnam', 'Bangladesh', 'Turkey', 'Indones
 const GST_RATES = ['0', '5', '12', '18', '28'];
 const STOCK_OPTS = ['In stock', 'Low stock', 'Out of stock', 'Made to order'];
 // Fixed specification fields (kept in the product's Specs list under these labels)
-const SPEC_FIELDS = [['Material', 'sp-material'], ['Size', 'sp-size'], ['Capacity', 'sp-capacity'], ['Weight', 'sp-weight'], ['Dimensions (L×W×H)', 'sp-dim'],
-  ['Model number', 'sp-model'], ['Country of origin', 'sp-country'], ['Warranty', 'sp-warranty'], ['Certifications', 'sp-cert'], ['Package contents', 'sp-pack']];
+const SPEC_FIELDS = [['Material', 'sp-material', 'Cotton, stainless steel…'], ['Size', 'sp-size', 'M, L, XL'], ['Capacity', 'sp-capacity', '750 ml / 25 L'], ['Weight', 'sp-weight', '250 g'],
+  ['Dimensions (L×W×H)', 'sp-dim', '30 × 20 × 45 cm'], ['Model number', 'sp-model', ''], ['Country of origin', 'sp-country', 'India'], ['Warranty', 'sp-warranty', '1 year'],
+  ['Certifications', 'sp-cert', 'ISO 9001, BIS…'], ['Package contents', 'sp-pack', '1 piece in a poly bag']];
+// Which specification fields each category normally needs (others are hidden until "Show all fields"; filled fields always show)
+const SPEC_BY_CAT = {
+  Apparel: ['sp-material', 'sp-size', 'sp-weight', 'sp-country', 'sp-pack'],
+  Drinkware: ['sp-material', 'sp-capacity', 'sp-weight', 'sp-dim', 'sp-warranty', 'sp-pack'],
+  Bags: ['sp-material', 'sp-capacity', 'sp-dim', 'sp-weight', 'sp-warranty', 'sp-pack'],
+  'Welcome kits': ['sp-pack', 'sp-dim', 'sp-weight', 'sp-material'],
+  Stationery: ['sp-material', 'sp-size', 'sp-weight', 'sp-pack'],
+  Tech: ['sp-model', 'sp-material', 'sp-capacity', 'sp-weight', 'sp-dim', 'sp-warranty', 'sp-cert', 'sp-pack'],
+};
 const SAFE_TAGS = ['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'H3', 'H4', 'A'];
 function cleanHtml(h) {
   const doc = new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html');
@@ -668,14 +678,11 @@ function editProduct(orig) {
    </div>
 
    <div class="tp" data-pane="1" hidden>
-    <div class="fields">${f('sp-material', 'Material', fixed['sp-material'], 'maxlength="150"')}${f('sp-size', 'Size', fixed['sp-size'], 'maxlength="100"')}</div>
-    <div class="fields">${f('sp-capacity', 'Capacity', fixed['sp-capacity'], 'maxlength="100" placeholder="750 ml / 25 L"')}${f('sp-weight', 'Weight', fixed['sp-weight'], 'maxlength="100"')}</div>
-    <div class="fields">${f('sp-dim', 'Dimensions (L × W × H)', fixed['sp-dim'], 'maxlength="100" placeholder="30 × 20 × 45 cm"')}${f('sp-model', 'Model number', fixed['sp-model'], 'maxlength="100"')}</div>
+    <div class="hint" id="sp-hint" style="margin-bottom:6px"></div>
+    <div class="fields" id="sp-grid">${SPEC_FIELDS.map(([label, id, ph]) => `<div data-spf="${id}">${f(id, label, fixed[id], `maxlength="200" placeholder="${esc(ph)}"${id === 'sp-country' ? ' list="countries"' : ''}`)}</div>`).join('')}</div>
+    <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
     ${chipsHtml('p-colours', 'Colours <span class="small muted">(pick or type, press Enter)</span>', 'Black', 'colourlist')}<datalist id="colourlist">${COLOUR_LIST.map((c) => `<option value="${c}">`).join('')}</datalist>
     ${rteHtml('p-techh', p.tech_specs_html, 'Technical specifications')}
-    <div class="fields">${f('sp-country', 'Country of origin', fixed['sp-country'], 'list="countries" maxlength="60"')}${f('sp-warranty', 'Warranty details', fixed['sp-warranty'], 'maxlength="150"')}</div>
-    <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
-    <div class="fields">${f('sp-cert', 'Certifications', fixed['sp-cert'], 'maxlength="150" placeholder="ISO 9001, BIS…"')}${f('sp-pack', 'Package contents', fixed['sp-pack'], 'maxlength="200"')}</div>
     <div class="sec"><h3>Additional specifications</h3><table class="tiers"><tbody id="p-specs">${drawSpecs()}</tbody></table>
       <button class="btn ghost" type="button" id="p-addspec" style="margin-top:6px">+ Add field</button></div>
     <div class="sec"><h3>Branding</h3>
@@ -729,6 +736,15 @@ function editProduct(orig) {
   // subcategory suggestions, discount
   const subs = () => { $('#subs').innerHTML = (SUBCATS[$('#p-cat').value] || [...new Set(S.products.filter((x) => x.category === $('#p-cat').value).map((x) => x.subcategory).filter(Boolean))]).map((c) => `<option value="${esc(c)}">`).join('') };
   $('#p-cat').oninput = subs; subs();
+  let showAllSpecs = false;
+  const specVis = () => {
+    const want = SPEC_BY_CAT[Object.keys(SPEC_BY_CAT).find((k) => k.toLowerCase() === $('#p-cat').value.trim().toLowerCase())];
+    d.querySelectorAll('[data-spf]').forEach((el) => { const id = el.dataset.spf; el.hidden = !(showAllSpecs || !want || want.includes(id) || $('#' + id).value.trim()) });
+    $('#sp-hint').innerHTML = want && !showAllSpecs ? `Showing the fields for <b>${esc($('#p-cat').value)}</b>. <a href="#" id="sp-all">Show all fields</a>` : (showAllSpecs ? '<a href="#" id="sp-all">Show only the usual fields</a>' : 'Pick a main category (Basic tab) to see the fields that fit it. Use "Additional specifications" below for anything else.');
+    const a = $('#sp-all'); if (a) a.onclick = (e) => { e.preventDefault(); showAllSpecs = !showAllSpecs; specVis() };
+  };
+  $('#p-cat').addEventListener('input', specVis); specVis();
+
   const disc = () => { const m = +$('#p-mrp').value, s = $('#p-sell').value; $('#p-disc').value = m > 0 && s !== '' ? Math.max(0, Math.round((1 - +s / m) * 1000) / 10) + ' %' : '' };
   $('#p-mrp').oninput = $('#p-sell').oninput = disc; disc();
   const wireRows = () => {
