@@ -15,9 +15,9 @@ export function Solutions() {
           {solutions.map((s, i) => (
             <FlyIn key={s.id} index={i + 3} distance={0.8} className="h-full">
               <a href={`/products/?solution=${s.id}`}
-                className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white transition-shadow duration-500 hover:shadow-[0_24px_60px_-30px_rgba(17,17,18,0.35)]">
-                <SmartImage src={s.image} alt="" ratio="4/5" className="bg-smoke" imgClassName="transition-transform duration-700 ease-premium group-hover:scale-105" />
-                <div className="flex flex-1 flex-col p-6">
+                className="mirror group flex h-full flex-col overflow-hidden rounded-3xl p-2">
+                <SmartImage src={s.image} alt="" ratio="4/5" className="rounded-[1.25rem] bg-smoke" imgClassName="transition-transform duration-700 ease-premium group-hover:scale-105" />
+                <div className="flex flex-1 flex-col px-4 pb-4 pt-5">
                   <div className="flex items-center justify-between">
                     <span className="font-display text-sm font-bold text-orange">{s.no}</span>
                     <ArrowUpRight className="size-5 text-mist transition-colors group-hover:text-orange" />

@@ -9,7 +9,7 @@ export function About() {
       <div className="shell">
         <p className="eyebrow mb-6">{C.about.eyebrow}</p>
         <Headline id="about-title" text={C.about.title} highlight={words(C.about.highlight)} className="h-lg" />
-        <div className="mt-10 grid gap-10 border-t border-line pt-12 md:grid-cols-[1fr_1.4fr]">
+        <div className="mirror mt-10 grid gap-10 rounded-3xl p-8 sm:p-12 md:grid-cols-[1fr_1.4fr]">
           <FadeUp>
             <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-graphite whitespace-pre-line">{C.about.left}</p>
           </FadeUp>

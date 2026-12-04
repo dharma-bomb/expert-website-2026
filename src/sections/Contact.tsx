@@ -148,7 +148,7 @@ export function Contact() {
           </ul>
         </div>
 
-        <form data-reveal ref={formRef} onSubmit={submit} noValidate className="rounded-[28px] border border-line bg-white p-6 shadow-[0_30px_80px_-50px_rgba(17,17,18,0.35)] sm:p-10" aria-describedby="form-note">
+        <form data-reveal ref={formRef} onSubmit={submit} noValidate className="mirror rounded-[28px] p-6 shadow-[0_30px_80px_-50px_rgba(17,17,18,0.35)] sm:p-10" aria-describedby="form-note">
           <p id="form-note" className="mb-6 text-xs text-mist"><span className="text-orange">*</span> Required fields</p>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="name" label="Name" error={errors.name}>

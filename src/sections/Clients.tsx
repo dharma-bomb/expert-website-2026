@@ -40,7 +40,7 @@ export function Clients() {
                 <ul key={copy} className="flex shrink-0 items-center gap-4 pr-4" aria-hidden={copy === 1}>
                   {row.map((it) => (
                     <li key={`${copy}-${it.key}`}
-                      className={`logo-tile grid h-24 w-52 shrink-0 place-items-center rounded-2xl border bg-white px-6 sm:h-28 sm:w-60 ${logos.length ? 'border-line' : 'border-dashed border-line'}`}>
+                      className={`logo-tile mirror grid h-24 w-52 shrink-0 place-items-center rounded-2xl px-6 sm:h-28 sm:w-60 `}>
                       {it.node}
                     </li>
                   ))}

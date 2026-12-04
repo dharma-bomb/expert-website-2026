@@ -13,9 +13,9 @@ export function WhyExpert() {
           <Headline id="why-title" text={C.why.title} highlight={words(C.why.highlight)} className="h-lg" />
           <p className="lead mt-8">{C.why.intro}</p>
         </div>
-        <ol className="border-t border-line">
+        <ol className="space-y-4">
           {values.map((v) => (
-            <FadeUp as="li" key={v.no} className="grid gap-4 border-b border-line py-9 sm:grid-cols-[72px_1fr]">
+            <FadeUp as="li" key={v.no} className="mirror grid gap-4 rounded-3xl p-7 sm:grid-cols-[72px_1fr] sm:p-9">
                 <img src={assets.icons[v.icon]} alt="" className="size-12" loading="lazy" />
                 <div>
                   <p className="font-display text-xs font-bold text-orange">{v.no}</p>
