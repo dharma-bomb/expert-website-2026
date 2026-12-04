@@ -9,7 +9,10 @@
  *          → Version: New version → Deploy.   (Anyone = the page can reach it; every
  *          request still needs a valid login.)
  * FIRST LOGIN: run  setupAdmin  once — the log shows your email and a temporary password.
- * PRODUCTS: the Products page keeps the "Catalogue" tab (one row per product). Only Admins can edit it.
+ * ROLES:  Admin    = everything: dashboard, leads, assigning salespeople, products, website, team.
+ *         Employee = Products only (add / edit products, specs, photos and vendor details). No lead data.
+ * PRODUCTS: the Products page keeps the "Catalogue" tab (one row per product).
+ *         Vendor columns stay in the sheet and the admin panel only; the website never reads them.
  */
 const SHEET_ID = '1pO4Pc5DlVWNfu015C2aY0zjzMysC0m2K25S74lHI4Iw';   // "New Expert website"
 const LEADS_TAB = 'Sheet1';
@@ -80,7 +83,7 @@ function readTeamRaw_() {
   return sh.getRange(2, 1, n, 5).getValues().map(function (r, i) {
     return {
       row: i + 2, email: String(r[0]).trim().toLowerCase(), name: String(r[1] || r[0]).trim(),
-      role: String(r[2] || 'Sales').trim() === 'Admin' ? 'Admin' : 'Sales',
+      role: String(r[2] || '').trim() === 'Admin' ? 'Admin' : 'Employee',
       active: !(r[3] === false || /^(no|false|0)$/i.test(String(r[3]))), hash: String(r[4] || ''),
     };
   }).filter(function (t) { return t.email; });
@@ -167,6 +170,39 @@ function doPost(e) {
 }
 function doGet() { return json_({ ok: true, service: 'expert-admin', panel: ADMIN_URL }); }
 
+/* =========================================================== assignment email */
+/** Emails the salesperson everything they need to follow up the lead (they don't need to log in). */
+function sendAssignEmail_(to, lead, by, followUp) {
+  const team = readTeam_();
+  const who = (team.filter(function (t) { return t.email === to; })[0] || {}).name || to.split('@')[0];
+  const row = function (k, v) { return v ? '<tr><td style="padding:6px 14px 6px 0;color:#666;vertical-align:top">' + k + '</td><td style="padding:6px 0"><b>' + esc_(v) + '</b></td></tr>' : ''; };
+  const wa = String(lead.phone || '').replace(/\D/g, '');
+  const waNum = wa.length === 10 ? '91' + wa : wa;
+  const html =
+    '<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:600px">' +
+    '<p>Hi ' + esc_(who) + ',</p>' +
+    '<p><b>' + esc_(by.name) + '</b> has assigned you a new lead. Please contact the customer' + (followUp ? ' by <b>' + esc_(followUp) + '</b>' : ' as soon as possible') + '.</p>' +
+    '<table style="border-collapse:collapse;margin:12px 0">' +
+    row('Lead ID', lead.id) + row('Received', lead.date ? Utilities.formatDate(new Date(lead.date), tz_(), 'dd MMM yyyy, h:mm a') : '') +
+    row('Source', lead.source) + row('Company', lead.company) + row('Contact', lead.name) + row('Phone', lead.phone) + row('Email', lead.email) +
+    row('Needs', lead.needs) + row('Budget / unit', lead.budget) + row('Quantity', lead.quantity) + row('Status', lead.status) +
+    '</table>' +
+    (lead.message ? '<p style="color:#666;margin-bottom:4px">Requirement / message</p><div style="white-space:pre-wrap;background:#f6f6f6;padding:12px;border-radius:8px">' + esc_(lead.message) + '</div>' : '') +
+    '<p style="margin-top:18px">' +
+    (lead.phone ? '<a href="tel:' + esc_(lead.phone) + '">Call</a> &nbsp;·&nbsp; ' : '') +
+    (waNum ? '<a href="https://wa.me/' + waNum + '">WhatsApp</a> &nbsp;·&nbsp; ' : '') +
+    (lead.email ? '<a href="mailto:' + esc_(lead.email) + '?subject=' + encodeURIComponent('Your enquiry with Expert Corporate Solutions') + '">Email the customer</a>' : '') +
+    '</p><p style="color:#666">Reply to this email with updates and ' + esc_(by.name) + ' will see them.</p></div>';
+  MailApp.sendEmail({
+    to: to, replyTo: by.email, name: 'Expert Leads',
+    subject: 'New lead for you: ' + (lead.company || lead.name) + ' (' + lead.id + ')',
+    htmlBody: html,
+    body: 'New lead ' + lead.id + ' assigned by ' + by.name + '\nCompany: ' + lead.company + '\nContact: ' + lead.name + '\nPhone: ' + lead.phone +
+      '\nEmail: ' + lead.email + '\nNeeds: ' + lead.needs + '\nBudget: ' + lead.budget + '  Quantity: ' + lead.quantity + '\nMessage: ' + lead.message,
+  });
+}
+function esc_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
 /* =========================================================== leads */
 function leadsSheet_() {
   const sh = book_().getSheetByName(LEADS_TAB);
@@ -230,7 +266,7 @@ function readLeads_() {
   values.forEach(function (r, i) { if (r[c['leadid']]) leads.push(toLead_(r, c, i + 2)); });
   return { sh: sh, c: c, leads: leads };
 }
-function canSee_(m, lead) { return m.role === 'Admin' || !lead.salesperson || lead.salesperson === m.email; }
+function canSee_(m, lead) { return m.role === 'Admin'; }   // only Admins see lead data
 function findLead_(id) {
   const d = readLeads_();
   const lead = d.leads.filter(function (l) { return l.id === id; })[0];
@@ -247,6 +283,9 @@ function stamp_(sh, c, row, m) {
 
 function api_bootstrap() {
   const m = require_();
+  if (m.role !== 'Admin') {   // Employees: products only, no lead data
+    return { me: m, statuses: [], closed: [], sources: [], siteUrl: SITE_URL, maxUploadMb: MAX_UPLOAD_MB, team: [], leads: [], today: ymd_(new Date()) };
+  }
   const d = readLeads_();
   return {
     me: m, statuses: STATUSES, closed: CLOSED, sources: SOURCES, siteUrl: SITE_URL, maxUploadMb: MAX_UPLOAD_MB,
@@ -258,7 +297,7 @@ function api_bootstrap() {
 
 /** A lead from a phone call, WhatsApp, walk-in… added by hand. */
 function api_createLead(x) {
-  const m = require_();
+  const m = require_('Admin');
   x = x || {};
   if (!String(x.company || x.name || '').trim()) throw new Error('Enter at least a company or contact name.');
   const d = readLeads_(), sh = d.sh, c = d.c;
@@ -275,11 +314,16 @@ function api_createLead(x) {
   set('salesperson', sp);
   stamp_(sh, c, row, m);
   log_(id, m.name, 'Created', 'Lead added by hand (' + (x.source || 'Other') + ')');
-  return findLead_(id).lead;
+  const lead = findLead_(id).lead;
+  if (NOTIFY_ON_ASSIGN && sp && sp !== m.email) {
+    try { sendAssignEmail_(sp, lead, m, ''); log_(id, m.name, 'Assigned', 'Emailed ' + sp); }
+    catch (e) { log_(id, m.name, 'Email', 'Could not email ' + sp + ': ' + (e && e.message || e)); }
+  }
+  return lead;
 }
 
 function api_updateLead(id, patch) {
-  const m = require_();
+  const m = require_('Admin');
   const f = findLead_(id), sh = f.sh, c = f.c, lead = f.lead, row = lead.row;
   if (!canSee_(m, lead)) throw new Error('This lead is assigned to someone else.');
   const team = readTeam_();
@@ -306,13 +350,8 @@ function api_updateLead(id, patch) {
     sh.getRange(row, c['salesperson'] + 1).setValue(to);
     log_(id, m.name, 'Assigned', nameOf(lead.salesperson) + ' → ' + nameOf(to));
     if (NOTIFY_ON_ASSIGN && to && to !== m.email) {
-      try {
-        MailApp.sendEmail(to, 'Lead assigned to you: ' + (lead.company || lead.name) + ' (' + id + ')',
-          m.name + ' assigned you a lead.\n\n' +
-          'Company: ' + lead.company + '\nContact: ' + lead.name + '\nPhone: ' + lead.phone + '\nEmail: ' + lead.email +
-          '\nNeeds: ' + lead.needs + '\nBudget: ' + lead.budget + '  ·  Quantity: ' + lead.quantity + '\nMessage: ' + lead.message +
-          '\n\nOpen the admin panel: ' + ADMIN_URL);
-      } catch (e) { /* email quota — the assignment is still saved */ }
+      try { sendAssignEmail_(to, lead, m, patch.followUp !== undefined ? patch.followUp : lead.followUp); }
+      catch (e) { log_(id, m.name, 'Email', 'Could not email ' + to + ': ' + (e && e.message || e)); }
     }
   }
   if (patch.followUp !== undefined && patch.followUp !== lead.followUp) {
@@ -327,7 +366,7 @@ function api_updateLead(id, patch) {
 }
 
 function api_addNote(id, text) {
-  const m = require_();
+  const m = require_('Admin');
   const t = clean_(text, 2000);
   if (!t) throw new Error('Note is empty.');
   const f = findLead_(id);
@@ -339,7 +378,7 @@ function api_addNote(id, text) {
 }
 
 function api_activity(id) {
-  require_();
+  require_('Admin');
   const sh = sheet_(ACTIVITY_TAB, ['Time', 'Lead ID', 'By', 'Type', 'Details']);
   const rows = sh.getDataRange().getValues().slice(1);
   return rows.filter(function (r) { return String(r[1]) === id; }).reverse().map(function (r) {
@@ -360,7 +399,7 @@ function blob_(file) {
 }
 
 function api_uploadArtwork(id, file) {
-  const m = require_();
+  const m = require_('Admin');
   const f = findLead_(id);
   if (!canSee_(m, f.lead)) throw new Error('This lead is assigned to someone else.');
   const dir = folder_(id + ' – ' + (f.lead.company || f.lead.name || 'lead').slice(0, 60), folder_(ARTWORK_FOLDER));
@@ -404,7 +443,7 @@ function api_saveContent(changes) {
   return { saved: (changes || []).length, by: m.name };
 }
 function api_uploadImage(file) {
-  require_('Admin');
+  require_();   // Admins and Employees (product photos)
   const b = blob_(file);
   if (!/^image\//.test(b.getContentType())) throw new Error('Please choose an image file (JPG, PNG, WebP or SVG).');
   const df = folder_(IMAGES_FOLDER).createFile(b);
@@ -423,11 +462,15 @@ function api_uploadImage(file) {
  *  · Leave anything you don't know EMPTY. The website never guesses.
  */
 const CAT_HEAD = ['SKU', 'Slug', 'Name', 'Category', 'Collections', 'Tag', 'Summary', 'Description', 'Occasions', 'Colours',
-  'Branding methods', 'Specs', 'HSN', 'GST %', 'MOQ', 'Price tiers', 'Eco', 'Image', 'Show on website', 'Updated by', 'Updated at'];
+  'Branding methods', 'Specs', 'HSN', 'GST %', 'MOQ', 'Price tiers', 'Eco', 'Image', 'Show on website', 'Updated by', 'Updated at',
+  'Show on landing page', 'Landing page text',                                        // read by the website
+  'Vendor name', 'Vendor contact person', 'Vendor phone', 'Vendor email', 'Vendor cost price (₹)', 'Vendor notes'];   // admin panel only
+const VENDOR_FROM = 23;   // 0-based index of the first vendor column; the website script stops before it
 
 function catalogSheet_() {
   const sh = sheet_(CATALOG_TAB, CAT_HEAD);
   if (sh.getLastColumn() < CAT_HEAD.length || String(sh.getRange(1, 1).getValue()) !== 'SKU') {
+    if (sh.getMaxColumns() < CAT_HEAD.length) sh.insertColumnsAfter(sh.getMaxColumns(), CAT_HEAD.length - sh.getMaxColumns());
     sh.getRange(1, 1, 1, CAT_HEAD.length).setValues([CAT_HEAD]).setFontWeight('bold').setBackground('#111112').setFontColor('#ffffff');
     sh.setFrozenRows(1);
   }
@@ -462,10 +505,13 @@ function rowToProduct_(r) {
     hsn: String(r[12]).trim(), gst_rate: num_(r[13]), moq: num_(r[14]), price_tiers: parseTiers_(r[15]),
     eco: /^(yes|true|1)$/i.test(String(r[16])), image: String(r[17]).trim(), visible: !/^(no|false|0)$/i.test(String(r[18])),
     updatedBy: String(r[19]), updatedAt: iso_(r[20]),
+    featured: /^(yes|true|1)$/i.test(String(r[21] || '')), featured_text: String(r[22] || ''),
+    vendor: { name: String(r[23] || ''), contact: String(r[24] || ''), phone: String(r[25] || '').replace(/^'/, ''), email: String(r[26] || ''),
+      cost: r[27] === '' || r[27] == null ? '' : String(r[27]), notes: String(r[28] || '') },
   };
 }
 function api_products() {
-  require_('Admin');
+  require_();
   const sh = catalogSheet_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
@@ -473,7 +519,7 @@ function api_products() {
 }
 /** Adds or updates one product. p.originalSku = the SKU before editing (empty for a new product). */
 function api_saveProduct(p) {
-  const m = require_('Admin');
+  const m = require_();   // Admins and Employees
   p = p || {};
   const name = clean_(p.name, 150);
   if (!name) throw new Error('Enter the product name.');
@@ -500,9 +546,13 @@ function api_saveProduct(p) {
   const row = [sku, slug, name, clean_(p.category, 60), join((p.collections || []).map(slug_)), clean_(p.tag, 30), clean_(p.summary, 300),
     clean_(p.description, 3000), join(p.occasions), join(p.colours), join(p.branding_methods), specs,
     clean_(p.hsn, 20), num_(p.gst_rate) == null ? '' : num_(p.gst_rate), num_(p.moq) == null ? '' : num_(p.moq), tiersText_(tiers),
-    p.eco ? 'Yes' : 'No', clean_(p.image, 500), p.visible === false ? 'No' : 'Yes', m.name, new Date()];
+    p.eco ? 'Yes' : 'No', clean_(p.image, 500), p.visible === false ? 'No' : 'Yes', m.name, new Date(),
+    p.featured ? 'Yes' : 'No', clean_(p.featured_text, 200)];
+  const v = p.vendor || {};
+  row.push(clean_(v.name, 150), clean_(v.contact, 100), clean_(v.phone, 30), clean_(v.email, 150), num_(v.cost) == null ? '' : num_(v.cost), clean_(v.notes, 2000));
   const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
   sh.getRange(target, 1, 1, 15).setNumberFormat('@');   // keep SKU, HSN etc. as typed
+  sh.getRange(target, 26).setNumberFormat('@');         // vendor phone
   sh.getRange(target, 1, 1, row.length).setValues([row]);
   sh.getRange(target, 16).setWrap(true);
   return rowToProduct_(row);
@@ -534,7 +584,7 @@ function api_saveTeam(rows) {
     seen[email] = true;
     const pw = String(r.password || '');
     if (pw && pw.length < 8) throw new Error('Password for ' + email + ' must be at least 8 characters.');
-    out.push([email, clean_(r.name, 80) || email.split('@')[0], r.role === 'Admin' ? 'Admin' : 'Sales', r.active === false ? 'No' : 'Yes', pw ? makeHash_(pw) : (old[email] || '')]);
+    out.push([email, clean_(r.name, 80) || email.split('@')[0], r.role === 'Admin' ? 'Admin' : 'Employee', r.active === false ? 'No' : 'Yes', pw ? makeHash_(pw) : (old[email] || '')]);
   });
   if (!out.some(function (r) { return r[0] === m.email && r[2] === 'Admin' && r[3] === 'Yes'; })) throw new Error('You cannot remove your own Admin access.');
   const sh = teamSheet_();
@@ -565,7 +615,8 @@ function sendFollowUpReminders() {
     const list = due[email].map(function (l) {
       return '• ' + l.id + ' — ' + (l.company || l.name) + ' (' + l.status + ')' + (l.followUp < today ? '  OVERDUE since ' + l.followUp : '') + '\n   ' + l.phone + '  ' + l.email;
     }).join('\n');
-    MailApp.sendEmail(email, 'Follow-ups due today: ' + due[email].length, 'Leads to follow up:\n\n' + list + '\n\nOpen the admin panel: ' + ADMIN_URL);
+    const isAdm = admins.indexOf(email) >= 0;
+    MailApp.sendEmail(email, 'Follow-ups due today: ' + due[email].length, 'Leads to follow up:\n\n' + list + (isAdm ? '\n\nOpen the admin panel: ' + ADMIN_URL : ''));
   });
 }
 /** Run once: emails each salesperson their due follow-ups every morning at about 9 am. */

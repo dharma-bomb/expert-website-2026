@@ -5,7 +5,7 @@ Expert Admin is a private web page for your team:
 - **Dashboard**: new leads, open pipeline, won this month, follow-ups due today.
 - **Leads**: every website enquiry. Set the status, lead value, salesperson and next follow-up date, add notes, and upload the customer's artwork (saved in Google Drive). Includes call, WhatsApp and email buttons, and CSV export.
 - **Website**: change any text or image on the new website, add new products, logos or industries, or hide items.
-- **Team**: who can sign in. **Admins** see everything, assign leads and edit the website. **Sales** see their own leads and unassigned ones.
+- **Team**: who can sign in. **Admins** see everything: reports, leads, assigning salespeople, products, website and team. **Employees** can only add and edit products (including private vendor details); they never see leads. Anyone on the list can be picked as a salesperson; they get each assigned lead by email.
 
 Everyone signs in with their **@expertcorporatesolutions.com** Google account. No extra passwords.
 All the data stays in your **New Expert website** Google Sheet:

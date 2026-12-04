@@ -194,7 +194,9 @@ function catalog_() {
     const sh = book_().getSheetByName(CATALOG_TAB);
     const products = [];
     if (sh && sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, 19).getValues().forEach(function (r) {
+      // Columns A–W only (product + landing page). Vendor columns (X onwards) are never sent to the website.
+      const width = Math.min(23, sh.getMaxColumns());
+      sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues().forEach(function (r) {
         const sku = String(r[0]).trim(), name = String(r[2]).trim();
         if (!sku || !name || /^(no|false|0)$/i.test(String(r[18]))) return;
         const specs = {};
@@ -210,6 +212,7 @@ function catalog_() {
           occasions: list_(r[8]), colours: list_(r[9]), branding_methods: list_(r[10]), specs: specs,
           hsn: String(r[12]).trim() || null, gst_rate: num_(r[13]), moq: num_(r[14]), price_tiers: tiers,
           eco: /^(yes|true|1)$/i.test(String(r[16])), image: String(r[17]).trim() || null,
+          featured: /^(yes|true|1)$/i.test(String(r[21] || '')), featured_text: String(r[22] || '').trim() || null,
         });
       });
     }

@@ -26,6 +26,10 @@ export type Product = {
   price_tiers: PriceTier[]
   eco: boolean
   image: string | null
+  /** Shown in the "Order online" strip on the home page (set in the admin panel). */
+  featured?: boolean
+  /** One-line headline for the home page card. */
+  featured_text?: string | null
 }
 
 /**
@@ -43,6 +47,7 @@ function normalise(list: Product[]): Product[] {
     collections: p.collections || [], occasions: p.occasions || [], colours: p.colours || [], branding_methods: p.branding_methods || [],
     specs: p.specs || {}, price_tiers: p.price_tiers || [], hsn: p.hsn || null, gst_rate: p.gst_rate ?? null, moq: p.moq ?? null,
     eco: p.eco === true, image: p.image || null,
+    featured: p.featured === true, featured_text: p.featured_text || null,
   }))
 }
 
@@ -90,3 +95,6 @@ export function filterProducts(list: Product[], f: { category?: string | null; o
 }
 
 export const productPath = (p: Product) => `/products/${p.slug}/`
+
+/** Products ticked "Show on landing page" in the admin panel. */
+export const featuredProducts = () => products.filter((p) => p.featured)

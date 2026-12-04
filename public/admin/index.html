@@ -108,9 +108,9 @@
 <header>
   <div class="brand"><b>E</b><span>XPERT</span><small>ADMIN</small></div>
   <nav id="nav">
-    <button data-v="dash" class="on">Dashboard</button>
-    <button data-v="leads">Leads</button>
-    <button data-v="products" data-admin>Products</button>
+    <button data-v="dash" class="on" data-admin>Dashboard</button>
+    <button data-v="leads" data-admin>Leads</button>
+    <button data-v="products">Products</button>
     <button data-v="site" data-admin>Website</button>
     <button data-v="team" data-admin>Team</button>
   </nav>
@@ -182,10 +182,10 @@ function start() {
   $('#login').style.display = 'none'; $('#app').style.display = 'block';
   $('#view').innerHTML = '<div class="loading">Loading…</div>';
   api('api_bootstrap').then((d) => {
-    Object.assign(S, d, { content: null, edits: {}, view: 'dash' });
+    Object.assign(S, d, { content: null, edits: {}, view: d.me.role === 'Admin' ? 'dash' : 'products', products: null });
     $('#who').innerHTML = `<b>${esc(d.me.name)} ▾</b>${esc(d.me.role)}<div class="menu" id="menu"><button id="m-pw">Change password</button><button id="m-out">Log out</button></div>`;
     document.querySelectorAll('[data-admin]').forEach((b) => { b.style.display = isAdmin() ? '' : 'none' });
-    document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'dash'));
+    document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x.dataset.v === S.view));
     S.filter.who = isAdmin() ? 'all' : 'mine';
     render();
   }).catch((e) => { if (TOKEN) $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>` });
@@ -337,6 +337,7 @@ function openLead(id) {
           </select></div>
           <div class="field"><label>Next follow-up</label><input id="f-fu" type="date" value="${esc(l.followUp)}"></div>
         </div>
+        <div class="hint" style="margin:-4px 0 10px">When you pick a salesperson and click Save, they get an email with all the enquiry details and the follow-up date.</div>
         <button class="btn" id="save">Save</button> <span class="small muted">${l.updatedBy ? 'Last updated by ' + esc(l.updatedBy) + ' · ' + fmtTime(l.updatedAt) : ''}</span>
       </div>
       <div class="sec"><h3>Artwork from the customer</h3>
@@ -355,7 +356,7 @@ function openLead(id) {
     const b = e.target; b.disabled = true;
     try {
       const upd = await api('api_updateLead', l.id, { status: $('#f-status').value, value: Number($('#f-value').value || 0), salesperson: $('#f-sp').value, followUp: $('#f-fu').value });
-      replace(upd); toast('Saved'); openLead(l.id); if (S.view !== 'site') render();
+      replace(upd); toast(upd.salesperson && upd.salesperson !== l.salesperson ? 'Saved — ' + nameOf(upd.salesperson) + ' has been emailed the lead' : 'Saved'); openLead(l.id); if (S.view !== 'site') render();
     } catch (err) { fail(err); b.disabled = false }
   };
   $('#addnote').onclick = async (e) => {
@@ -542,13 +543,14 @@ async function renderProducts() {
       Leave anything you don't know <b>empty</b>: the website then says "on request" and never guesses. Prices are ₹ per unit, <b>excluding GST</b>.</p>
     <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq || '')}" style="min-width:260px">
       <button class="btn" id="padd">+ Add product</button></div>
-    ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>On website</th></tr></thead><tbody>
+    ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>On website</th><th class="hide-m">Landing page</th></tr></thead><tbody>
       ${list.map((p) => `<tr data-sku="${esc(p.sku)}" style="cursor:pointer" class="${p.visible ? '' : 'off'}">
         <td>${p.image ? `<img class="pthumb" src="${esc(imgSrc(p.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
         <td><b>${esc(p.name)}</b><div class="small muted">${esc(p.sku)}</div></td>
         <td class="hide-m">${esc(p.category || '—')}</td><td class="hide-m small">${esc((p.collections || []).map(colName).join(', ') || '—')}</td>
         <td>${p.moq == null ? '<span class="muted">On request</span>' : esc(p.moq)}</td><td>${esc(priceOf(p))}</td>
-        <td>${p.visible ? '<span class="pill Won">Shown</span>' : '<span class="pill">Hidden</span>'}</td></tr>`).join('')}
+        <td>${p.visible ? '<span class="pill Won">Shown</span>' : '<span class="pill">Hidden</span>'}</td>
+        <td class="hide-m">${p.featured ? '<span class="pill Won">★ Featured</span>' : '<span class="muted">—</span>'}</td></tr>`).join('')}
       </tbody></table>`
       : `<div class="empty">No products yet. Click <b>+ Add product</b>.<br><span class="small">Until you add the first one, the website shows its 8 sample products.</span></div>`}`;
   $('#pq').oninput = (e) => { S.pq = e.target.value; const pos = e.target.selectionStart; renderProducts().then(() => { const el = $('#pq'); el.focus(); el.setSelectionRange(pos, pos) }) };
@@ -604,11 +606,22 @@ function editProduct(orig) {
     <div class="sec"><h3>Tax (from Accounts)</h3>
       <div class="fields">${f('p-hsn', 'HSN code', p.hsn, 'maxlength="20" placeholder="on request"')}${f('p-gst', 'GST %', p.gst_rate, 'type="number" min="0" max="28" step="0.1" placeholder="on request"')}</div></div>
 
+    <div class="sec"><h3>Home page</h3>
+      <label class="chk" style="font-size:14px"><input type="checkbox" id="p-feat" ${p.featured ? 'checked' : ''}> <b>Show on landing page</b> (the "Order online" section)</label>
+      <div class="field" style="margin:10px 0"><label for="p-ftext">Headline for the landing page</label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
+      <div class="hint">One short, punchy line (up to 120 characters). Keep 3–6 products ticked for the best look.</div></div>
+
+    <div class="sec" style="background:#fff8f4;border-radius:12px;padding:14px"><h3>Vendor details <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
+      <div class="fields">${f('p-vname', 'Vendor name', (p.vendor || {}).name, 'maxlength="150"')}${f('p-vcontact', 'Contact person', (p.vendor || {}).contact, 'maxlength="100"')}</div>
+      <div class="fields">${f('p-vphone', 'Phone', (p.vendor || {}).phone, 'maxlength="30"')}${f('p-vemail', 'Email', (p.vendor || {}).email, 'type="email" maxlength="150"')}</div>
+      <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', (p.vendor || {}).cost, 'type="number" min="0" step="0.01"')}<div></div></div>
+      <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="2" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc((p.vendor || {}).notes || '')}</textarea></div></div>
+
     <div class="sec"><label class="chk" style="font-size:14px"><input type="checkbox" id="p-vis" ${p.visible !== false ? 'checked' : ''}> <b>Show on website</b></label>
       ${orig ? `<div class="hint">Last saved by ${esc(orig.updatedBy || '—')} ${orig.updatedAt ? '· ' + esc(fmtTime(orig.updatedAt)) : ''}</div>` : ''}</div>
 
     <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
-      ${orig ? '<button class="btn ghost" type="button" id="pdel" style="margin-left:auto;color:var(--red)">Delete</button>' : ''}</div>
+      ${orig && isAdmin() ? '<button class="btn ghost" type="button" id="pdel" style="margin-left:auto;color:var(--red)">Delete</button>' : ''}</div>
   </form>`;
   const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') };
   $('#pclose').onclick = $('#pcancel').onclick = close;
@@ -628,7 +641,7 @@ function editProduct(orig) {
     toast('Uploading photo…');
     try { const r = await api('api_uploadImage', await readFile(file)); $('#p-img').value = r.url; $('#p-img').oninput(); toast('Photo uploaded — click Save product') } catch (err) { fail(err) }
   };
-  if (orig) $('#pdel').onclick = async () => {
+  if (orig && isAdmin()) $('#pdel').onclick = async () => {
     if (!confirm('Delete "' + orig.name + '"? It disappears from the website. To keep it but hide it, untick "Show on website" instead.')) return;
     try { await api('api_deleteProduct', orig.sku); S.products = S.products.filter((x) => x.sku !== orig.sku); close(); toast('Deleted'); renderProducts() } catch (err) { fail(err) }
   };
@@ -646,7 +659,10 @@ function editProduct(orig) {
       specs: Object.fromEntries(specRows.filter(([k, v]) => k.trim() && v.trim())),
       hsn: $('#p-hsn').value, gst_rate: $('#p-gst').value, moq: $('#p-moq').value, price_tiers: tiers,
       eco: $('#p-eco').checked, image: $('#p-img').value, visible: $('#p-vis').checked,
+      featured: $('#p-feat').checked, featured_text: $('#p-ftext').value,
+      vendor: { name: $('#p-vname').value, contact: $('#p-vcontact').value, phone: $('#p-vphone').value, email: $('#p-vemail').value, cost: $('#p-vcost').value, notes: $('#p-vnotes').value },
     };
+    if (data.featured && !data.featured_text.trim()) { b.disabled = false; return fail(new Error('Add a headline for the landing page, or untick "Show on landing page".')) }
     try {
       const saved = await api('api_saveProduct', data);
       const i = S.products.findIndex((x) => x.sku === data.originalSku);
@@ -661,11 +677,11 @@ async function renderTeam() {
   $('#view').innerHTML = '<div class="loading">Loading team…</div>';
   let rows; try { rows = await api('api_team') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
   const draw = () => {
-    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px">People who can log in. <b>Sales</b> see their own and unassigned leads. <b>Admins</b> see everything, assign leads and edit the website.<br>To give someone a password (or reset a forgotten one), type it in <b>New password</b>, save, and tell them — they can change it after logging in.</p>
+    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px">Everyone here can be picked as a <b>salesperson</b> on a lead (they get the lead by email, no login needed). <b>Employees</b> can log in to add and edit products and vendor details only; they never see leads. <b>Admins</b> see everything: reports, leads, products, website and team.<br>To give someone a password (or reset a forgotten one), type it in <b>New password</b>, save, and tell them — they can change it after logging in.</p>
     <table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th>New password</th><th></th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><div class="field"><input data-i="${i}" data-f="email" value="${esc(r.email)}" placeholder="name@expertcorporatesolutions.com"></div></td>
       <td><div class="field"><input data-i="${i}" data-f="name" value="${esc(r.name)}"></div></td>
-      <td><div class="field"><select data-i="${i}" data-f="role"><option ${r.role === 'Sales' ? 'selected' : ''}>Sales</option><option ${r.role === 'Admin' ? 'selected' : ''}>Admin</option></select></div></td>
+      <td><div class="field"><select data-i="${i}" data-f="role"><option ${r.role !== 'Admin' ? 'selected' : ''}>Employee</option><option ${r.role === 'Admin' ? 'selected' : ''}>Admin</option></select></div></td>
       <td><input type="checkbox" data-i="${i}" data-f="active" ${r.active ? 'checked' : ''}></td>
       <td><div class="field"><input data-i="${i}" data-f="password" type="text" autocomplete="off" placeholder="${r.hasPassword ? 'unchanged' : 'not set yet'}" value="${esc(r.password || '')}"></div></td>
       <td><button class="x" data-del="${i}" title="Remove">×</button></td></tr>`).join('')}
@@ -673,7 +689,7 @@ async function renderTeam() {
     <div style="margin-top:14px;display:flex;gap:10px"><button class="btn ghost" id="addp">+ Add person</button><button class="btn" id="savet">Save team</button></div>`;
     $('#view').querySelectorAll('[data-f]').forEach((el) => el.oninput = el.onchange = () => { rows[el.dataset.i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value });
     $('#view').querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { rows.splice(+el.dataset.del, 1); draw() });
-    $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Sales', active: true, password: '' }); draw() };
+    $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Employee', active: true, password: '' }); draw() };
     $('#savet').onclick = async (e) => {
       e.target.disabled = true;
       if (rows.some((r) => r.password && r.password.length < 8)) { e.target.disabled = false; return fail(new Error('Passwords must be at least 8 characters.')) }

@@ -3,6 +3,7 @@ import { ScrollTrigger, gsap } from './lib/motion'
 import { Shell } from './components/layout/Shell'
 import { Opening } from './sections/Opening'
 import { About } from './sections/About'
+import { FeaturedProducts } from './sections/FeaturedProducts'
 import { Products } from './sections/Products'
 import { Solutions } from './sections/Solutions'
 import { HowWeWork } from './sections/HowWeWork'
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <Shell>
           <Opening />
+          <FeaturedProducts />
           <About />
           <Products />
           <Solutions />
