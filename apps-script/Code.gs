@@ -214,9 +214,10 @@ function catalog_() {
           return q ? { min_qty: +q[1], max_qty: q[2] ? +q[2] : null, unit_price_inr: num_(p[1]), lead_time_days: num_(p[2]) } : null;
         }).filter(Boolean);
         const moq = num_(get('MOQ')), b2b = num_(get('B2B price (₹)')), leadText = String(get('Lead time') || '').trim();
-        if (!tiers.length && b2b != null) {   // no price tiers: show the B2B price from the MOQ
+        if (b2b != null && !tiers.some(function (t) { return t.unit_price_inr != null; })) {   // no slab has a price: show the B2B price from the MOQ
           const d = leadText.match(/\d+/);
-          tiers = [{ min_qty: moq || 1, max_qty: null, unit_price_inr: b2b, lead_time_days: d ? +d[0] : null }];
+          const keep = tiers.map(function (t) { return t.lead_time_days; }).filter(function (x) { return x != null; })[0];
+          tiers = [{ min_qty: moq || 1, max_qty: null, unit_price_inr: b2b, lead_time_days: d ? +d[0] : (keep == null ? null : keep) }];
         }
         const newA = yes(get('New arrival')), best = yes(get('Best seller'));
         products.push({
