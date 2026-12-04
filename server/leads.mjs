@@ -1,12 +1,13 @@
 // Quote requests from the website and from AI assistants.
 // 1. Always saved first to a local file (QUOTES_FILE, on Render: /var/data/quotes.jsonl).
 // 2. Then sent to Zoho CRM as a Lead, if the Zoho keys are set.
-// 3. Optionally also copied to the Google Sheet (ENQUIRY_SHEET_URL), if set.
+// 3. Also copied to the Google Sheet (ENQUIRY_SHEET_URL, else the site's Apps Script address), so it shows in the admin Leads page.
 // If Zoho or the sheet fails, the record is kept and the error is logged; the visitor still sees success.
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { ROOT } from './catalog.mjs'
+import { sheetBaseUrl } from './sheetCatalog.mjs'
 
 const QUOTES_FILE = process.env.QUOTES_FILE || (fs.existsSync('/var/data') ? '/var/data/quotes.jsonl' : path.join(ROOT, 'data', 'quotes.jsonl'))
 const LIMITS = { name: 100, company: 150, email: 150, phone: 20, occasion: 100, city: 100, notes: 2000, need_by: 10 }
@@ -82,13 +83,14 @@ async function toZoho(q) {
 }
 
 async function toSheet(q) {
-  const url = process.env.ENQUIRY_SHEET_URL
+  const url = sheetBaseUrl()
   const body = new URLSearchParams({
     Name: q.name, 'Company Name': q.company, Email: q.email, Phone: q.phone,
     'Requirement / Message': description(q), Source: q.channel, Reference: q.ref,
   })
   const r = await fetch(url, { method: 'POST', body, redirect: 'follow', signal: AbortSignal.timeout(15000) })
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  console.log(`[quote ${q.ref}] copied to the Google Sheet`)
 }
 
 /** Saves the quote, then pushes it on. Returns the reference number. */
@@ -104,7 +106,7 @@ export async function submitQuote(q) {
   } else {
     console.log(`[quote ${q.ref}] saved to ${QUOTES_FILE} (Zoho keys not set)`)
   }
-  if (process.env.ENQUIRY_SHEET_URL) {
+  if (sheetBaseUrl()) {
     toSheet(q).catch((e) => console.error(`[quote ${q.ref}] Sheet failed: ${e.message}`))
   }
   return q.ref
