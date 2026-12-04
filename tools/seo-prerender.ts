@@ -119,7 +119,7 @@ export function seoPrerender(root: string): Plugin {
       <p>${esc(oneLine(contact.intro))}</p>
       <p>${company.email ? `Email: <a href="mailto:${esc(company.email)}">${esc(company.email)}</a><br>` : ''}${
         company.phone ? `Phone: <a href="tel:${esc(company.phone.replace(/\s/g, ''))}">${esc(company.phone)}</a><br>` : ''
-      }Location: ${esc(company.location)} · Delivery across India</p>
+      }Address: ${company.streetAddress ? `${esc(company.streetAddress)}, ${esc(company.addressLocality)}, Tamil Nadu ${esc(company.postalCode)}` : esc(company.location)}${company.mapUrl ? ` (<a href="${esc(company.mapUrl)}">map</a>)` : ''} · Delivery across India</p>
     </section>
   </main>
 </div>`
@@ -136,7 +136,15 @@ export function seoPrerender(root: string): Plugin {
         description: oneLine(company.footerText),
         ...(company.email ? { email: company.email } : {}),
         ...(company.phone ? { telephone: company.phone } : {}),
-        address: { '@type': 'PostalAddress', addressLocality: 'Chennai', addressRegion: 'Tamil Nadu', addressCountry: 'IN' },
+        address: {
+          '@type': 'PostalAddress',
+          ...(company.streetAddress ? { streetAddress: company.streetAddress } : {}),
+          addressLocality: company.addressLocality || 'Chennai',
+          addressRegion: 'Tamil Nadu',
+          ...(company.postalCode ? { postalCode: company.postalCode } : {}),
+          addressCountry: 'IN',
+        },
+        ...(company.mapUrl ? { hasMap: company.mapUrl } : {}),
         areaServed: [{ '@type': 'City', name: 'Chennai' }, { '@type': 'Country', name: 'India' }],
         knowsAbout: ['Corporate gifting', 'Branded merchandise', 'Employee welcome kits', 'Corporate uniforms', 'Promotional products', 'Logo printing and embroidery'],
         hasOfferCatalog: {
