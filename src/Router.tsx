@@ -33,9 +33,12 @@ export function headFor(path: string): { title: string; description: string; url
   if (r.page === 'product') {
     const p = findProduct(r.slug)
     if (!p) return null
+    const kind = p.subcategory || p.category || 'Corporate gifts'
+    const feats = (p.key_features || []).slice(0, 2).join(', ')
+    const desc = [p.summary, feats && `${feats}.`, p.customization ? 'Custom branding available.' : '', `${moqLabel(p)}.`, `${priceLabel(p)}.`].filter(Boolean).join(' ')
     return {
-      title: `${p.name} | ${p.category ?? 'Corporate gifts'} | ${site.name}`,
-      description: `${p.summary} ${moqLabel(p)}. ${priceLabel(p)}.`,
+      title: `${p.name}${p.brand ? ` by ${p.brand}` : ''} | ${kind} for corporate gifting | ${site.name}`.slice(0, 120),
+      description: desc.slice(0, 300),
       url: `${site.url}/products/${p.slug}/`,
     }
   }

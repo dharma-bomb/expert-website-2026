@@ -43,7 +43,15 @@ function productLd(p: Product) {
     '@type': 'Product', '@id': abs(productPath(p)) + '#product',
     name: p.name, sku: p.sku, description: p.description || p.summary, url: abs(productPath(p)),
     ...(p.image && { image: imageUrl(p.image) }),
-    ...(p.category && { category: p.category }),
+    ...(p.category && { category: p.subcategory ? `${p.category} > ${p.subcategory}` : p.category }),
+    ...((p.tags?.length ?? 0) > 0 && { keywords: p.tags!.join(', ') }),
+    ...(p.colours.length > 0 && { color: p.colours.join(', ') }),
+    ...(p.specs['Material'] && { material: p.specs['Material'] }),
+    ...(p.specs['Model number'] && { mpn: p.specs['Model number'] }),
+    additionalProperty: [
+      ...(p.key_features || []).map((v) => ({ '@type': 'PropertyValue', name: 'Feature', value: v })),
+      ...Object.entries(p.specs).filter(([k]) => !['Material', 'Model number'].includes(k)).map(([k, v]) => ({ '@type': 'PropertyValue', name: k, value: v })),
+    ],
     brand: { '@type': 'Brand', name: p.brand || site.shortName },
     ...(prices.length > 0 && {
       offers: {
