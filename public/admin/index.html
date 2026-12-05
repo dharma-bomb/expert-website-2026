@@ -144,6 +144,11 @@
   .drawer.full .hd { padding-inline:max(24px, calc((100% - 960px) / 2 + 24px)); background:#fff }
   .drawer.full .bd { max-width:960px; margin:0 auto; padding-top:22px }
   .drawer.full .pc { background:#fff }
+  .pgrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 20px; align-items:start }
+  @media (max-width:900px) { .pgrid { grid-template-columns:1fr } }
+  .drawer.full .hd { padding-inline:clamp(20px,3vw,48px) !important }
+  .drawer.full .bd { max-width:none !important; margin:0 !important; padding:22px clamp(20px,3vw,48px) 40px !important }
+  .drawer.full .savebar { padding-inline:0 }
 </style>
 </head>
 <body>
@@ -698,8 +703,9 @@ function editProduct(orig) {
   const v = p.vendor || {};
   d.innerHTML = `<div class="hd"><div><h2 style="margin:0">${orig ? esc(orig.name) : 'New product'}</h2><div class="small muted">${orig ? esc(orig.sku) : 'Fields marked * are needed for Active products.'}</div></div><button class="x" id="pclose" aria-label="Close">×</button></div>
   <form class="bd" id="pform" novalidate>
-   <div class="tip">Fill in <b>1</b> and <b>2</b> to publish. Open the others only when you have more to add.</div>
-   <details class="pc" open><summary><span class="n">1</span><span>Product basics<small>Photo, name, category</small></span></summary><div class="pcb">
+   <div class="tip">Fill in <b>1</b> and <b>2</b> to publish. The other cards are optional.</div>
+   <div class="pgrid"><div class="pcol">
+   <details class="pc" data-i="0" open><summary><span class="n">1</span><span>Product basics<small>Photo, name, category</small></span></summary><div class="pcb">
     <div class="sec"><h3>Photo</h3>
       <div class="img">${p.image ? `<img id="p-imgprev" src="${esc(imgSrc(p.image))}" alt="">` : '<img id="p-imgprev" alt="" style="visibility:hidden">'}
         <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload photo<input type="file" accept="image/*" id="p-imgfile" hidden></label>
@@ -714,7 +720,26 @@ function editProduct(orig) {
       <input type="hidden" id="p-status" value="${esc(p.status)}">
       <div class="seg" id="p-seg">${[['Active', 'Yes, show it'], ['Draft', 'Not yet (draft)'], ['Inactive', 'Hide it']].map(([k, t]) => `<button type="button" data-st="${k}" class="${p.status === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
    </div></details>
-   <details class="pc" open><summary><span class="n">2</span><span>Price & ordering<small>Price, minimum order, delivery</small></span></summary><div class="pcb">
+
+   <details class="pc" data-i="2" open ><summary><span class="n">3</span><span>Description & features<small>Full description, key features, tags</small></span></summary><div class="pcb">
+    ${rteHtml('p-desch', p.description_html || (p.description ? '<p>' + esc(p.description).replace(/\n+/g, '</p><p>') + '</p>' : ''), 'Full description')}
+    ${chipsHtml('p-feat-in', 'Key features <span class="small muted">(type one, press Enter)</span>', 'e.g. Leak-proof lid')}
+    ${chipsHtml('p-tags', 'Product tags <span class="small muted">(Enter after each)</span>', 'e.g. onboarding, eco, premium')}
+    <div class="fields">${f('p-brandname', 'Brand name', p.brand, 'maxlength="80" list="brands" placeholder="Expert, Excoso…"')}${sel('p-ptype', 'Product type', PTYPES, p.product_type, 'Select…')}</div>
+    <datalist id="brands">${[...new Set(S.products.map((x) => x.brand).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+   </div></details>
+
+   <details class="pc" data-i="4" ><summary><span class="n">5</span><span>Show on website<small>Landing page, solutions, occasions</small></span></summary><div class="pcb">
+    <div style="margin:6px 0 10px">${yn('p-feat', '<b>Featured product</b> (landing page)', p.featured)} ${yn('p-new', 'New arrival', p.new_arrival)} ${yn('p-best', 'Best seller', p.best_seller)}</div>
+    <div class="field" style="margin:10px 0"><label for="p-ftext">Landing-page headline <span class="small muted">(needed if Featured)</span></label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
+    <div class="sec"><h3>Where it appears</h3>
+     <div class="field" style="margin:10px 0"><label>Collections</label>${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Solutions (product shows when a visitor opens that solution)</label>${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>
+   </div></details>
+
+   </div><div class="pcol">
+   <details class="pc" data-i="1" open><summary><span class="n">2</span><span>Price & ordering<small>Price, minimum order, delivery</small></span></summary><div class="pcb">
     <div class="fields">${f('p-b2b', 'Price per unit (₹, excl. GST)', p.b2b_price, 'type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 450"')}${f('p-moq', 'Minimum order (MOQ)', p.moq, 'type="number" min="1" placeholder="e.g. 25"')}</div>
     <div class="fields">${sel('p-gst', 'GST %', GST_RATES, p.gst_rate == null ? '' : String(p.gst_rate), 'Select…')}${f('p-lead', 'Delivery time', p.lead_time, 'maxlength="60" placeholder="e.g. 10-12 working days"')}</div>
     <div style="margin:6px 0 8px">${yn('p-cust', 'Logo / customization available', p.customization)} ${yn('p-bulk', 'Bulk orders welcome', p.bulk_enquiry)}</div>
@@ -729,14 +754,8 @@ function editProduct(orig) {
       <button class="btn ghost" type="button" id="p-addtier" style="margin-top:6px">+ Add price slab</button></div>
     </details>
    </div></details>
-   <details class="pc" ><summary><span class="n">3</span><span>Description & features<small>Full description, key features, tags</small></span></summary><div class="pcb">
-    ${rteHtml('p-desch', p.description_html || (p.description ? '<p>' + esc(p.description).replace(/\n+/g, '</p><p>') + '</p>' : ''), 'Full description')}
-    ${chipsHtml('p-feat-in', 'Key features <span class="small muted">(type one, press Enter)</span>', 'e.g. Leak-proof lid')}
-    ${chipsHtml('p-tags', 'Product tags <span class="small muted">(Enter after each)</span>', 'e.g. onboarding, eco, premium')}
-    <div class="fields">${f('p-brandname', 'Brand name', p.brand, 'maxlength="80" list="brands" placeholder="Expert, Excoso…"')}${sel('p-ptype', 'Product type', PTYPES, p.product_type, 'Select…')}</div>
-    <datalist id="brands">${[...new Set(S.products.map((x) => x.brand).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-   </div></details>
-   <details class="pc" ><summary><span class="n">4</span><span>Specifications<small>Material, size, colours and more</small></span></summary><div class="pcb">
+
+   <details class="pc" data-i="3" ><summary><span class="n">4</span><span>Specifications<small>Material, size, colours and more</small></span></summary><div class="pcb">
     <div class="hint" id="sp-hint" style="margin-bottom:6px"></div>
     <div class="fields" id="sp-grid">${SPEC_FIELDS.map(([label, id, ph]) => `<div data-spf="${id}">${f(id, label, fixed[id], `maxlength="200" placeholder="${esc(ph)}"${id === 'sp-country' ? ' list="countries"' : ''}`)}</div>`).join('')}</div>
     <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
@@ -748,21 +767,16 @@ function editProduct(orig) {
       <div class="field" style="margin:10px 0"><label>Branding methods (separate with commas)</label><input id="p-brand" value="${esc(csv(p.branding_methods))}" placeholder="Laser engraving, Screen print"></div>
       ${yn('p-eco', 'Eco-friendly option', p.eco)}</div>
    </div></details>
-   <details class="pc" ><summary><span class="n">5</span><span>Show on website<small>Landing page, solutions, occasions</small></span></summary><div class="pcb">
-    <div style="margin:6px 0 10px">${yn('p-feat', '<b>Featured product</b> (landing page)', p.featured)} ${yn('p-new', 'New arrival', p.new_arrival)} ${yn('p-best', 'Best seller', p.best_seller)}</div>
-    <div class="field" style="margin:10px 0"><label for="p-ftext">Landing-page headline <span class="small muted">(needed if Featured)</span></label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
-    <div class="sec"><h3>Where it appears</h3>
-     <div class="field" style="margin:10px 0"><label>Collections</label>${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-     <div class="field" style="margin:10px 0"><label>Solutions (product shows when a visitor opens that solution)</label>${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-     <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>
-   </div></details>
-   <details class="pc" ><summary><span class="n">6</span><span>Vendor details 🔒<small>Private — never shown on the website</small></span></summary><div class="pcb">
+
+   <details class="pc" data-i="5" ><summary><span class="n">6</span><span>Vendor details 🔒<small>Private — never shown on the website</small></span></summary><div class="pcb">
     <div style="background:#fff8f4;border-radius:12px;padding:14px"><h3 style="margin:0 0 6px">Vendor details <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
       <div class="fields">${f('p-vname', 'Vendor name', v.name, 'maxlength="150"')}${f('p-vcontact', 'Contact person', v.contact, 'maxlength="100"')}</div>
       <div class="fields">${f('p-vphone', 'Phone', v.phone, 'maxlength="30"')}${f('p-vemail', 'Email', v.email, 'type="email" maxlength="150"')}</div>
       <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', v.cost, 'type="number" min="0" step="0.01"')}<div></div></div>
       <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="3" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc(v.notes || '')}</textarea></div></div>
    </div></details>
+   </div></div>
+
    ${orig ? `<div class="hint" style="margin-top:12px">Last saved by ${esc(orig.updatedBy || '—')} ${orig.updatedAt ? '· ' + esc(fmtTime(orig.updatedAt)) : ''}</div>` : ''}
 
    <div class="savebar"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
@@ -770,7 +784,7 @@ function editProduct(orig) {
   </form>`;
   const close = () => { d.classList.remove('open', 'full'); d.setAttribute('aria-hidden', 'true') };
   $('#pclose').onclick = $('#pcancel').onclick = close;
-  const showTab = (i) => { const el = d.querySelectorAll('details.pc')[i]; if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) } };
+  const showTab = (i) => { const el = d.querySelector(`details.pc[data-i="${i}"]`); if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) } };
   d.querySelectorAll('#p-seg button').forEach((b) => b.onclick = () => { $('#p-status').value = b.dataset.st; d.querySelectorAll('#p-seg button').forEach((x) => x.classList.toggle('on', x === b)) });
   // chips (key features, tags, colours)
   Object.keys(chips).forEach((id) => {
