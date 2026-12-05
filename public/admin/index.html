@@ -113,6 +113,33 @@
   .rtc { min-height:110px; padding:10px 12px; font-size:14px; line-height:1.5; outline:none }
   .rtc ul, .rtc ol { padding-left:22px; margin:6px 0 }
   .tp[hidden], [data-spf][hidden] { display:none }
+  /* simple product form */
+  #pform .tip { background:var(--peach, #fff3ec); border-radius:12px; padding:12px 14px; font-size:14px; margin-bottom:14px }
+  #pform .field label { text-transform:none; letter-spacing:0; font-size:14px; font-weight:600; color:var(--ink); margin-bottom:6px }
+  #pform .field input:not([type=checkbox]):not([type=file]), #pform .field select, #pform .field textarea { font-size:15px; padding:12px 14px; border-radius:12px }
+  .pc { border:1px solid var(--line); border-radius:18px; margin:0 0 12px; background:#fff }
+  .pc[open] { box-shadow:0 10px 30px -22px rgba(17,17,18,.4) }
+  .pc > summary { list-style:none; cursor:pointer; padding:16px 18px; display:flex; align-items:center; gap:14px; font-weight:700; font-size:17px }
+  .pc > summary::-webkit-details-marker, .sub > summary::-webkit-details-marker { display:none }
+  .pc > summary small { display:block; font-weight:400; color:var(--graphite); font-size:13px; margin-top:2px }
+  .pc > summary .n { flex:none; width:30px; height:30px; border-radius:50%; background:var(--smoke); display:grid; place-items:center; font-size:14px }
+  .pc[open] > summary .n { background:var(--orange, #e85222); color:#fff }
+  .pc > summary::after { content:'+'; margin-left:auto; font-size:24px; font-weight:400; color:var(--graphite) }
+  .pc[open] > summary::after { content:'–' }
+  .pc .pcb { padding:2px 18px 18px }
+  .sub { margin-top:12px; border-top:1px dashed var(--line); padding-top:10px }
+  .sub > summary { cursor:pointer; font-weight:600; font-size:14px; list-style:none; color:var(--orange, #e85222) }
+  .seg { display:flex; gap:8px; flex-wrap:wrap }
+  .seg button { flex:1; min-width:120px; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:12px 10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer }
+  .seg button.on { border-color:var(--orange, #e85222); background:var(--peach, #fff3ec); color:#b4400f }
+  .savebar { position:sticky; bottom:0; display:flex; gap:10px; padding:14px 0 6px; background:linear-gradient(rgba(255,255,255,0), #fff 28%); margin-top:8px }
+  .savebar .btn { min-height:46px }
+  select.asg { font:inherit; font-size:13px; padding:7px 10px; border:1.5px solid var(--line); border-radius:999px; background:#fff; max-width:170px; cursor:pointer }
+  select.asg.none { border-color:var(--orange, #e85222); color:#b4400f; background:var(--peach, #fff3ec); font-weight:600 }
+  .assign { margin-top:14px; border:1.5px solid var(--orange, #e85222); background:var(--peach, #fff3ec); border-radius:16px; padding:14px 16px }
+  .assign-h { font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#b4400f; margin-bottom:8px }
+  .assign-row { display:flex; gap:10px } .assign-row select { flex:1; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:#fff }
+  .assign-name { font-weight:700; font-size:17px }
 </style>
 </head>
 <body>
@@ -300,7 +327,7 @@ function renderLeads() {
 function drawTable() {
   const rows = filtered(), today = S.today;
   $('#cnt').textContent = rows.length + ' lead' + (rows.length === 1 ? '' : 's');
-  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Received</th><th>Customer</th><th class="hide-m">Needs</th><th class="hide-m">Budget · Qty</th><th>Status</th><th class="hide-m">Value</th><th class="hide-m">Salesperson</th><th>Follow-up</th></tr></thead><tbody>
+  $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Received</th><th>Customer</th><th class="hide-m">Needs</th><th class="hide-m">Budget · Qty</th><th>Status</th><th class="hide-m">Value</th><th>Assigned to</th><th>Follow-up</th></tr></thead><tbody>
     ${rows.map((l) => `<tr class="row" data-id="${esc(l.id)}">
       <td class="small">${fmtDate(l.date)}<div class="muted">${esc(l.id)} · ${esc(l.source || 'Website')}</div></td>
       <td><b>${esc(l.company || '—')}</b><div class="small muted">${esc(l.name)} · ${esc(l.phone)}</div></td>
@@ -308,10 +335,20 @@ function drawTable() {
       <td class="hide-m small">${esc(l.budget)}<div class="muted">${esc(l.quantity)}</div></td>
       <td><span class="pill ${esc(l.status.replace(/ /g, '-'))}">${esc(l.status)}</span></td>
       <td class="hide-m">${l.value ? inr(l.value) : '<span class="muted">—</span>'}</td>
-      <td class="hide-m small">${esc(nameOf(l.salesperson))}</td>
+      <td class="small asg-cell">${isAdmin()
+        ? `<select class="asg ${l.salesperson ? '' : 'none'}" data-id="${esc(l.id)}" aria-label="Assign salesperson"><option value="">+ Assign…</option>${S.team.map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`
+        : (l.salesperson ? esc(nameOf(l.salesperson)) : '<span class="muted">Unassigned</span>')}</td>
       <td class="small ${l.followUp && l.followUp <= today && !S.closed.includes(l.status) ? 'due' : ''}">${l.followUp ? fmtDate(l.followUp) : '<span class="muted">—</span>'}</td></tr>`).join('')}
     </tbody></table>` : '<div class="empty">No leads match these filters.</div>';
   $('#tbl').querySelectorAll('tr.row').forEach((r) => r.onclick = () => openLead(r.dataset.id));
+  $('#tbl').querySelectorAll('select.asg').forEach((sel) => {
+    sel.onclick = (e) => e.stopPropagation();
+    sel.onchange = async (e) => {
+      e.stopPropagation(); sel.disabled = true;
+      try { const upd = await api('api_updateLead', sel.dataset.id, { salesperson: sel.value }); replace(upd); toast(upd.salesperson ? 'Assigned to ' + nameOf(upd.salesperson) + ' — email sent' : 'Unassigned'); drawTable() }
+      catch (err) { fail(err); drawTable() }
+    };
+  });
 }
 function exportCsv() {
   const cols = ['id', 'date', 'source', 'company', 'name', 'email', 'phone', 'needs', 'budget', 'quantity', 'message', 'status', 'value', 'salesperson', 'followUp', 'lastNote'];
@@ -329,6 +366,11 @@ function openLead(id) {
     <div class="hd"><div><div class="small muted">${esc(l.id)} · received ${fmtTime(l.date)}</div><h2 style="margin:4px 0 0;font-size:22px">${esc(l.company || l.name)}</h2></div><button class="x" id="close" aria-label="Close">×</button></div>
     <div class="bd">
       <div class="quick"><a href="tel:${esc(l.phone)}">Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Your enquiry with Expert Corporate Solutions')}">Email</a></div>
+      <div class="assign"><div class="assign-h">Assigned to</div>
+        ${canAssign
+          ? `<div class="assign-row"><select id="a-sp"><option value="">Unassigned</option>${S.team.map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" id="a-go">Assign &amp; email</button></div><div class="hint">They get an email with the enquiry details right away.</div>`
+          : `<div class="assign-name">${esc(nameOf(l.salesperson))}</div>`}
+      </div>
       <div class="kv" style="margin-top:14px">
         <div>Source</div><div>${esc(l.source || 'Website')}</div>
         <div>Contact</div><div><b>${esc(l.name)}</b></div>
@@ -343,13 +385,9 @@ function openLead(id) {
         <div class="fields">
           <div class="field"><label>Status</label><select id="f-status">${S.statuses.map((s) => `<option ${s === l.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
           <div class="field"><label>Lead value (₹)</label><input id="f-value" type="number" min="0" step="100" value="${l.value || ''}" placeholder="e.g. 150000"></div>
-          <div class="field"><label>Salesperson</label><select id="f-sp">
-            <option value="">Unassigned</option>
-            ${S.team.filter((t) => canAssign || t.email === S.me.email || t.email === l.salesperson).map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
-          </select></div>
           <div class="field"><label>Next follow-up</label><input id="f-fu" type="date" value="${esc(l.followUp)}"></div>
         </div>
-        <div class="hint" style="margin:-4px 0 10px">When you pick a salesperson and click Save, they get an email with all the enquiry details and the follow-up date.</div>
+        <div class="hint" style="margin:-4px 0 10px">Use the orange "Assigned to" box at the top to pick a salesperson. They get an email with the enquiry details and this follow-up date.</div>
         <button class="btn" id="save">Save</button> <span class="small muted">${l.updatedBy ? 'Last updated by ' + esc(l.updatedBy) + ' · ' + fmtTime(l.updatedAt) : ''}</span>
       </div>
       <div class="sec"><h3>Artwork from the customer</h3>
@@ -367,9 +405,14 @@ function openLead(id) {
   $('#save').onclick = async (e) => {
     const b = e.target; b.disabled = true;
     try {
-      const upd = await api('api_updateLead', l.id, { status: $('#f-status').value, value: Number($('#f-value').value || 0), salesperson: $('#f-sp').value, followUp: $('#f-fu').value });
+      const upd = await api('api_updateLead', l.id, { status: $('#f-status').value, value: Number($('#f-value').value || 0), followUp: $('#f-fu').value });
       replace(upd); toast(upd.salesperson && upd.salesperson !== l.salesperson ? 'Saved — ' + nameOf(upd.salesperson) + ' has been emailed the lead' : 'Saved'); openLead(l.id); if (S.view !== 'site') render();
     } catch (err) { fail(err); b.disabled = false }
+  };
+  if (canAssign) $('#a-go').onclick = async (e) => {
+    const b = e.target; b.disabled = true;
+    try { const upd = await api('api_updateLead', l.id, { salesperson: $('#a-sp').value, followUp: $('#f-fu').value }); replace(upd); toast(upd.salesperson ? 'Assigned to ' + nameOf(upd.salesperson) + ' — email sent' : 'Unassigned'); openLead(l.id); if (S.view !== 'site') render() }
+    catch (err) { fail(err); b.disabled = false }
   };
   $('#addnote').onclick = async (e) => {
     const t = $('#note').value.trim(); if (!t) return;
@@ -650,34 +693,46 @@ function editProduct(orig) {
       <td><button class="x" type="button" data-delspec="${i}">×</button></td></tr>`).join('');
   const v = p.vendor || {};
   d.innerHTML = `<div class="hd"><div><h2 style="margin:0">${orig ? esc(orig.name) : 'New product'}</h2><div class="small muted">${orig ? esc(orig.sku) : 'Fields marked * are needed for Active products.'}</div></div><button class="x" id="pclose" aria-label="Close">×</button></div>
-  <div class="ptabs" id="ptabs">${['Basic', 'Specifications', 'Pricing & commercial', 'Vendor (private)'].map((t, i) => `<button type="button" data-tab="${i}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
   <form class="bd" id="pform" novalidate>
-   <div class="tp" data-pane="0">
-    <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
-    <div class="fields">${f('p-brandname', 'Brand name *', p.brand, 'maxlength="80" list="brands" placeholder="Expert, Excoso…"')}${sel('p-ptype', 'Product type *', PTYPES, p.product_type, 'Select…')}</div>
-    <datalist id="brands">${[...new Set(S.products.map((x) => x.brand).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-    <div class="fields"><div class="field"><label for="p-cat">Main category *</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
-      <div class="field"><label for="p-sub">Subcategory *</label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
-    <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="subs"></datalist>
-    <div class="field" style="margin:10px 0"><label for="p-sum">Short description * <span class="small muted">(one line on product cards)</span></label><textarea id="p-sum" rows="2" maxlength="300">${esc(p.summary || '')}</textarea></div>
-    ${rteHtml('p-desch', p.description_html || (p.description ? '<p>' + esc(p.description).replace(/\n+/g, '</p><p>') + '</p>' : ''), 'Full description *')}
-    ${chipsHtml('p-feat-in', 'Key features * <span class="small muted">(type one, press Enter)</span>', 'e.g. Leak-proof lid')}
-    ${chipsHtml('p-tags', 'Product tags * <span class="small muted">(Enter after each)</span>', 'e.g. onboarding, eco, premium')}
-    <div class="fields">${sel('p-status', 'Product status *', ['Active', 'Inactive', 'Draft'], p.status)}<div></div></div>
-    <div style="margin:6px 0 10px">${yn('p-feat', '<b>Featured product</b> (landing page)', p.featured)} ${yn('p-new', 'New arrival', p.new_arrival)} ${yn('p-best', 'Best seller', p.best_seller)}</div>
-    <div class="field" style="margin:10px 0"><label for="p-ftext">Landing-page headline <span class="small muted">(needed if Featured)</span></label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
-    <div class="sec"><h3>Where it appears</h3>
-     <div class="field" style="margin:10px 0"><label>Collections</label>${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-     <div class="field" style="margin:10px 0"><label>Solutions (product shows when a visitor opens that solution)</label>${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-     <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>
+   <div class="tip">Fill in <b>1</b> and <b>2</b> to publish. Open the others only when you have more to add.</div>
+   <details class="pc" open><summary><span class="n">1</span><span>Product basics<small>Photo, name, category</small></span></summary><div class="pcb">
     <div class="sec"><h3>Photo</h3>
       <div class="img">${p.image ? `<img id="p-imgprev" src="${esc(imgSrc(p.image))}" alt="">` : '<img id="p-imgprev" alt="" style="visibility:hidden">'}
         <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload photo<input type="file" accept="image/*" id="p-imgfile" hidden></label>
         <div class="field" style="margin-top:8px"><input id="p-img" value="${esc(p.image || '')}" placeholder="or paste an image link"></div>
         <div class="hint">Square, white background, at least 1200 px. Under 200 KB is best for speed.</div></div></div></div>
-   </div>
-
-   <div class="tp" data-pane="1" hidden>
+    <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
+    <div class="fields"><div class="field"><label for="p-cat">Category</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
+      <div class="field"><label for="p-sub">Subcategory <span class="small muted">(optional)</span></label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
+    <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="subs"></datalist>
+    <div class="field" style="margin:10px 0"><label for="p-sum">Short description <span class="small muted">(one line shown on product cards)</span></label><textarea id="p-sum" rows="2" maxlength="300">${esc(p.summary || '')}</textarea></div>
+    <div class="field" style="margin:14px 0 4px"><label>Show this product on the website?</label>
+      <input type="hidden" id="p-status" value="${esc(p.status)}">
+      <div class="seg" id="p-seg">${[['Active', 'Yes, show it'], ['Draft', 'Not yet (draft)'], ['Inactive', 'Hide it']].map(([k, t]) => `<button type="button" data-st="${k}" class="${p.status === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+   </div></details>
+   <details class="pc" open><summary><span class="n">2</span><span>Price & ordering<small>Price, minimum order, delivery</small></span></summary><div class="pcb">
+    <div class="fields">${f('p-b2b', 'Price per unit (₹, excl. GST)', p.b2b_price, 'type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 450"')}${f('p-moq', 'Minimum order (MOQ)', p.moq, 'type="number" min="1" placeholder="e.g. 25"')}</div>
+    <div class="fields">${sel('p-gst', 'GST %', GST_RATES, p.gst_rate == null ? '' : String(p.gst_rate), 'Select…')}${f('p-lead', 'Delivery time', p.lead_time, 'maxlength="60" placeholder="e.g. 10-12 working days"')}</div>
+    <div style="margin:6px 0 8px">${yn('p-cust', 'Logo / customization available', p.customization)} ${yn('p-bulk', 'Bulk orders welcome', p.bulk_enquiry)}</div>
+    <div class="fields">${f('p-bchg', 'Branding charges', p.branding_charges, 'maxlength="100" placeholder="e.g. ₹25 per piece / included"')}<div></div></div>
+    <details class="sub"><summary>More pricing, stock and price slabs <span class="small muted">(private, not shown on the website)</span></summary>
+      <div class="hint" style="margin:8px 0">🔒 MRP, selling price, discount and stock stay on the admin side only.</div>
+      <div class="fields">${f('p-mrp', 'MRP (₹)', p.mrp, 'type="number" min="0" step="0.01"')}${f('p-sell', 'Selling price (₹)', p.selling_price, 'type="number" min="0" step="0.01"')}</div>
+      <div class="fields">${f('p-disc', 'Discount % (automatic)', '', 'readonly')}${f('p-hsn', 'HSN code', p.hsn, 'maxlength="20"')}</div>
+      <div class="fields">${sel('p-stock', 'Stock', STOCK_OPTS, p.stock, 'Select…')}${f('p-sqty', 'Available quantity', p.stock_qty, 'type="number" min="0"')}</div>
+    <div class="sec"><h3>Quantity price slabs <span class="small muted" style="font-weight:400">· optional, overrides the single B2B price</span></h3>
+      <table class="tiers"><thead><tr><th>From qty</th><th>To qty</th><th>₹ / unit excl. GST</th><th>Lead time (working days)</th><th></th></tr></thead><tbody id="p-tiers">${drawTiers()}</tbody></table>
+      <button class="btn ghost" type="button" id="p-addtier" style="margin-top:6px">+ Add price slab</button></div>
+    </details>
+   </div></details>
+   <details class="pc" ><summary><span class="n">3</span><span>Description & features<small>Full description, key features, tags</small></span></summary><div class="pcb">
+    ${rteHtml('p-desch', p.description_html || (p.description ? '<p>' + esc(p.description).replace(/\n+/g, '</p><p>') + '</p>' : ''), 'Full description')}
+    ${chipsHtml('p-feat-in', 'Key features <span class="small muted">(type one, press Enter)</span>', 'e.g. Leak-proof lid')}
+    ${chipsHtml('p-tags', 'Product tags <span class="small muted">(Enter after each)</span>', 'e.g. onboarding, eco, premium')}
+    <div class="fields">${f('p-brandname', 'Brand name', p.brand, 'maxlength="80" list="brands" placeholder="Expert, Excoso…"')}${sel('p-ptype', 'Product type', PTYPES, p.product_type, 'Select…')}</div>
+    <datalist id="brands">${[...new Set(S.products.map((x) => x.brand).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+   </div></details>
+   <details class="pc" ><summary><span class="n">4</span><span>Specifications<small>Material, size, colours and more</small></span></summary><div class="pcb">
     <div class="hint" id="sp-hint" style="margin-bottom:6px"></div>
     <div class="fields" id="sp-grid">${SPEC_FIELDS.map(([label, id, ph]) => `<div data-spf="${id}">${f(id, label, fixed[id], `maxlength="200" placeholder="${esc(ph)}"${id === 'sp-country' ? ' list="countries"' : ''}`)}</div>`).join('')}</div>
     <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
@@ -688,37 +743,31 @@ function editProduct(orig) {
     <div class="sec"><h3>Branding</h3>
       <div class="field" style="margin:10px 0"><label>Branding methods (separate with commas)</label><input id="p-brand" value="${esc(csv(p.branding_methods))}" placeholder="Laser engraving, Screen print"></div>
       ${yn('p-eco', 'Eco-friendly option', p.eco)}</div>
-   </div>
-
-   <div class="tp" data-pane="2" hidden>
-    <div class="hint" style="margin-bottom:6px">🔒 <b>MRP, selling price, discount and stock are private</b> (admin side only). The website shows the B2B price, MOQ, GST, lead time, customization and branding charges.</div>
-    <div class="fields">${f('p-mrp', 'MRP (₹) 🔒', p.mrp, 'type="number" min="0" step="0.01"')}${f('p-sell', 'Selling price (₹) 🔒', p.selling_price, 'type="number" min="0" step="0.01"')}</div>
-    <div class="fields">${f('p-b2b', 'B2B / corporate price (₹ per unit, excl. GST)', p.b2b_price, 'type="number" min="0" step="0.01"')}${f('p-disc', 'Discount % (auto) 🔒', '', 'readonly')}</div>
-    <div class="fields">${f('p-moq', 'MOQ (minimum order)', p.moq, 'type="number" min="1" placeholder="on request"')}${sel('p-gst', 'GST %', GST_RATES, p.gst_rate == null ? '' : String(p.gst_rate), 'Select…')}</div>
-    <div class="fields">${f('p-hsn', 'HSN code', p.hsn, 'maxlength="20"')}${sel('p-stock', 'Stock availability 🔒', STOCK_OPTS, p.stock, 'Select…')}</div>
-    <div class="fields">${f('p-sqty', 'Available quantity 🔒', p.stock_qty, 'type="number" min="0"')}${f('p-lead', 'Lead time', p.lead_time, 'maxlength="60" placeholder="10-12 working days"')}</div>
-    <div style="margin:8px 0 10px">${yn('p-bulk', 'Bulk order enquiry', p.bulk_enquiry)} ${yn('p-cust', 'Customization available', p.customization)}</div>
-    <div class="fields">${f('p-bchg', 'Branding charges', p.branding_charges, 'maxlength="100" placeholder="₹25 per piece / included"')}<div></div></div>
-    <div class="sec"><h3>Quantity price slabs <span class="small muted" style="font-weight:400">· optional, overrides the single B2B price</span></h3>
-      <table class="tiers"><thead><tr><th>From qty</th><th>To qty</th><th>₹ / unit excl. GST</th><th>Lead time (working days)</th><th></th></tr></thead><tbody id="p-tiers">${drawTiers()}</tbody></table>
-      <button class="btn ghost" type="button" id="p-addtier" style="margin-top:6px">+ Add price slab</button></div>
-   </div>
-
-   <div class="tp" data-pane="3" hidden>
+   </div></details>
+   <details class="pc" ><summary><span class="n">5</span><span>Show on website<small>Landing page, solutions, occasions</small></span></summary><div class="pcb">
+    <div style="margin:6px 0 10px">${yn('p-feat', '<b>Featured product</b> (landing page)', p.featured)} ${yn('p-new', 'New arrival', p.new_arrival)} ${yn('p-best', 'Best seller', p.best_seller)}</div>
+    <div class="field" style="margin:10px 0"><label for="p-ftext">Landing-page headline <span class="small muted">(needed if Featured)</span></label><input id="p-ftext" maxlength="120" value="${esc(p.featured_text || '')}" placeholder="e.g. The backpack every new joinee will actually use"></div>
+    <div class="sec"><h3>Where it appears</h3>
+     <div class="field" style="margin:10px 0"><label>Collections</label>${COLLECTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Solutions (product shows when a visitor opens that solution)</label>${SOLUTIONS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-col="${k}" ${(p.collections || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+     <div class="field" style="margin:10px 0"><label>Occasions</label>${OCCASIONS.map((o) => `<label class="chk"><input type="checkbox" data-occ="${esc(o)}" ${(p.occasions || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>
+   </div></details>
+   <details class="pc" ><summary><span class="n">6</span><span>Vendor details 🔒<small>Private — never shown on the website</small></span></summary><div class="pcb">
     <div style="background:#fff8f4;border-radius:12px;padding:14px"><h3 style="margin:0 0 6px">Vendor details <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
       <div class="fields">${f('p-vname', 'Vendor name', v.name, 'maxlength="150"')}${f('p-vcontact', 'Contact person', v.contact, 'maxlength="100"')}</div>
       <div class="fields">${f('p-vphone', 'Phone', v.phone, 'maxlength="30"')}${f('p-vemail', 'Email', v.email, 'type="email" maxlength="150"')}</div>
       <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', v.cost, 'type="number" min="0" step="0.01"')}<div></div></div>
       <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="3" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc(v.notes || '')}</textarea></div></div>
-   </div>
+   </div></details>
    ${orig ? `<div class="hint" style="margin-top:12px">Last saved by ${esc(orig.updatedBy || '—')} ${orig.updatedAt ? '· ' + esc(fmtTime(orig.updatedAt)) : ''}</div>` : ''}
-   <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
+
+   <div class="savebar"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
       ${orig && isAdmin() ? '<button class="btn ghost" type="button" id="pdel" style="margin-left:auto;color:var(--red)">Delete</button>' : ''}</div>
   </form>`;
   const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') };
   $('#pclose').onclick = $('#pcancel').onclick = close;
-  const showTab = (i) => { d.querySelectorAll('.tp').forEach((el) => el.hidden = el.dataset.pane !== String(i)); d.querySelectorAll('#ptabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === String(i))); d.scrollTop = 0 };
-  d.querySelectorAll('#ptabs button').forEach((b) => b.onclick = () => showTab(+b.dataset.tab));
+  const showTab = (i) => { const el = d.querySelectorAll('details.pc')[i]; if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) } };
+  d.querySelectorAll('#p-seg button').forEach((b) => b.onclick = () => { $('#p-status').value = b.dataset.st; d.querySelectorAll('#p-seg button').forEach((x) => x.classList.toggle('on', x === b)) });
   // chips (key features, tags, colours)
   Object.keys(chips).forEach((id) => {
     const draw = () => { $('#' + id + '-box').innerHTML = chips[id].map((c, i) => `<span class="chip">${esc(c)}<button type="button" data-rm="${i}" aria-label="Remove">×</button></span>`).join(''); $('#' + id + '-box').querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { chips[id].splice(+b.dataset.rm, 1); draw() }) };
@@ -777,15 +826,12 @@ function editProduct(orig) {
     if (!val('p-name')) return stop(0, 'Enter the product name.');
     if (!val('p-sku')) return stop(0, 'Enter the product SKU / code.');
     if (status === 'Active') {
-      const need = [['p-brandname', 'Brand name'], ['p-ptype', 'Product type'], ['p-cat', 'Main category'], ['p-sub', 'Subcategory'], ['p-sum', 'Short description']];
-      for (const [id, n] of need) if (!val(id)) return stop(0, n + ' is needed for an Active product (or set the status to Draft).');
-      if (!html('p-desch')) return stop(0, 'Full description is needed for an Active product (or set the status to Draft).');
-      if (!chips['p-feat-in'].length) return stop(0, 'Add at least one key feature (or set the status to Draft).');
-      if (!chips['p-tags'].length) return stop(0, 'Add at least one product tag (or set the status to Draft).');
+      if (!val('p-cat')) return stop(0, 'Choose a category (or pick "Not yet (draft)").');
+      if (!val('p-sum')) return stop(0, 'Add a short description (or pick "Not yet (draft)").');
     }
-    if ($('#p-feat').checked && !val('p-ftext')) return stop(0, 'Add a headline for the landing page, or untick "Featured product".');
+    if ($('#p-feat').checked && !val('p-ftext')) return stop(4, 'Add a headline for the landing page, or untick "Featured product".');
     const tiers = p.price_tiers.filter((t) => String(t.min_qty).trim() !== '');
-    for (const t of tiers) if (t.max_qty !== '' && t.max_qty != null && +t.max_qty < +t.min_qty) return stop(2, 'In a price slab, "To qty" must be more than "From qty".');
+    for (const t of tiers) if (t.max_qty !== '' && t.max_qty != null && +t.max_qty < +t.min_qty) return stop(1, 'In a price slab, "To qty" must be more than "From qty".');
     const specs = {};
     SPEC_FIELDS.forEach(([label, id]) => { if (val(id)) specs[label] = val(id) });
     extra.forEach(([k, v2]) => { if (k.trim() && v2.trim()) specs[k.trim()] = v2.trim() });
