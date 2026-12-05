@@ -11,6 +11,7 @@ import { Customization } from './sections/Customization'
 import { Industries } from './sections/Industries'
 import { Clients } from './sections/Clients'
 import { WhyExpert } from './sections/WhyExpert'
+import { Workspace } from './sections/Workspace'
 import { Contact } from './sections/Contact'
 import { AskAi } from './sections/AskAi'
 
@@ -47,6 +48,7 @@ export default function App() {
           <Industries />
           <Clients />
           <WhyExpert />
+          <Workspace />
           <AskAi />
           <Contact />
     </Shell>
