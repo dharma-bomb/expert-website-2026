@@ -140,6 +140,10 @@
   .assign-h { font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#b4400f; margin-bottom:8px }
   .assign-row { display:flex; gap:10px } .assign-row select { flex:1; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:#fff }
   .assign-name { font-weight:700; font-size:17px }
+  .drawer.full { width:100%; border-left:0; background:#fafafa }
+  .drawer.full .hd { padding-inline:max(24px, calc((100% - 960px) / 2 + 24px)); background:#fff }
+  .drawer.full .bd { max-width:960px; margin:0 auto; padding-top:22px }
+  .drawer.full .pc { background:#fff }
 </style>
 </head>
 <body>
@@ -359,7 +363,7 @@ function exportCsv() {
 /* ---------------------------------------------------------------- lead drawer */
 function openLead(id) {
   const l = S.leads.find((x) => x.id === id); if (!l) return;
-  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  const d = $('#drawer'); d.classList.remove('full'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
   const wa = String(l.phone).replace(/[^\d]/g, ''); const waNum = wa.length === 10 ? '91' + wa : wa;
   const canAssign = isAdmin();
   d.innerHTML = `
@@ -456,7 +460,7 @@ function drawTimeline(items) {
   tl.innerHTML = items.length ? items.map((a) => `<li><div class="t">${fmtTime(a.time)} · ${esc(a.by)} · ${esc(a.type)}</div><div class="d">${esc(a.details)}</div></li>`).join('') : '<li><div class="t">No history yet.</div></li>';
 }
 function replace(lead) { const i = S.leads.findIndex((x) => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead) }
-function closeLead() { const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') }
+function closeLead() { const d = $('#drawer'); d.classList.remove('open', 'full'); d.setAttribute('aria-hidden', 'true') }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLead(); closeModal() } });
 
 /* ---------------------------------------------------------------- website editor */
@@ -678,7 +682,7 @@ function editProduct(orig) {
   Object.entries(p.specs || {}).forEach(([k, v]) => { const m = SPEC_FIELDS.find((s) => s[0].toLowerCase() === k.toLowerCase()); if (m) fixed[m[1]] = v; else extra.push([k, v]) });
   if (!extra.length) extra.push(['', '']);
   const chips = { 'p-feat-in': p.key_features, 'p-tags': p.tags, 'p-colours': p.colours };
-  const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  const d = $('#drawer'); d.classList.add('open', 'full'); d.setAttribute('aria-hidden', 'false');
   const f = (id, label, val, attrs = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val == null ? '' : val)}" ${attrs}></div>`;
   const sel = (id, label, opts, val, blank) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${blank ? `<option value="">${blank}</option>` : ''}${opts.map((o) => `<option ${String(o) === String(val ?? '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
   const yn = (id, label, on) => `<label class="chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
@@ -764,7 +768,7 @@ function editProduct(orig) {
    <div class="savebar"><button class="btn" id="psave">Save product</button><button class="btn ghost" type="button" id="pcancel">Cancel</button>
       ${orig && isAdmin() ? '<button class="btn ghost" type="button" id="pdel" style="margin-left:auto;color:var(--red)">Delete</button>' : ''}</div>
   </form>`;
-  const close = () => { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true') };
+  const close = () => { d.classList.remove('open', 'full'); d.setAttribute('aria-hidden', 'true') };
   $('#pclose').onclick = $('#pcancel').onclick = close;
   const showTab = (i) => { const el = d.querySelectorAll('details.pc')[i]; if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) } };
   d.querySelectorAll('#p-seg button').forEach((b) => b.onclick = () => { $('#p-status').value = b.dataset.st; d.querySelectorAll('#p-seg button').forEach((x) => x.classList.toggle('on', x === b)) });
