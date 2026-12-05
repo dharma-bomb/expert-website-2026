@@ -3,6 +3,8 @@ import { CatalogPage } from './pages/CatalogPage'
 import { NotFoundPage, ProductPage } from './pages/ProductPage'
 import { PrivacyPage, QuotePage, ThanksPage } from './pages/QuotePage'
 import { AiPage } from './pages/AiPage'
+import { ChennaiPage, SolutionPage } from './pages/SeoPages'
+import { chennaiCopy, solutionCopy } from './content/seoPages'
 import { findProduct, moqLabel, priceLabel } from './catalog/catalog'
 import { routeFor } from './lib/route'
 import { site } from './config/site'
@@ -15,6 +17,8 @@ export function Page({ path }: { path: string }) {
   if (r.page === 'thanks') return <ThanksPage />
   if (r.page === 'privacy') return <PrivacyPage />
   if (r.page === 'ai') return <AiPage />
+  if (r.page === 'chennai') return <ChennaiPage />
+  if (r.page === 'solution') return solutionCopy[r.id] ? <SolutionPage id={r.id} /> : <NotFoundPage />
   if (r.page === 'product') {
     const p = findProduct(r.slug)
     return p ? <ProductPage p={p} /> : <NotFoundPage />
@@ -41,6 +45,11 @@ export function headFor(path: string): { title: string; description: string; url
       description: desc.slice(0, 300),
       url: `${site.url}/products/${p.slug}/`,
     }
+  }
+  if (r.page === 'chennai') return { title: chennaiCopy.metaTitle, description: chennaiCopy.metaDescription, url: `${site.url}/corporate-gifts-chennai/` }
+  if (r.page === 'solution') {
+    const c = solutionCopy[r.id]
+    return c ? { title: c.metaTitle, description: c.metaDescription, url: `${site.url}/solutions/${r.id}/` } : null
   }
   if (r.page === 'quote') return { title: `Request a quote | ${site.name}`, description: 'Send us your requirement for corporate gifts, branded merchandise or welcome kits and get options, prices and lead times.', url: `${site.url}/quote/` }
   if (r.page === 'thanks') return { title: `Thank you | ${site.name}`, description: 'Your quote request has been received.', url: `${site.url}/thank-you/` }

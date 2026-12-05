@@ -56,7 +56,7 @@ export function CatalogPage() {
 
         {sol && (
           <div className="mt-6 max-w-3xl">
-            <p className="text-lg text-graphite">{sol.summary}</p>
+            <p className="text-lg text-graphite">{sol.summary} <a href={`/solutions/${sol.id}/`} className="font-semibold text-orange underline">Read more about {sol.title}</a></p>
             {sol.includes.length > 0 && <ul className="mt-4 flex flex-wrap gap-2">{sol.includes.map((x) => <li key={x} className="rounded-full bg-smoke px-3 py-1 text-xs font-medium">{x}</li>)}</ul>}
           </div>
         )}

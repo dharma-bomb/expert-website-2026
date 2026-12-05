@@ -6,6 +6,8 @@
 import { collections, findProduct, lowestPrice, products, productPath, type Product } from '../catalog/catalog'
 import { site } from '../config/site'
 import { routeFor } from '../lib/route'
+import { solutions } from '../content/data'
+import { chennaiCopy, solutionCopy } from '../content/seoPages'
 
 const abs = (p: string) => (/^https?:/.test(p) ? p : site.url + p)
 const imageUrl = (p: string) => { const d = p.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/); return d ? `https://lh3.googleusercontent.com/d/${d[1]}=w1200` : abs(p) }
@@ -65,6 +67,10 @@ function productLd(p: Product) {
   }
 }
 
+function faqLd(faqs: { q: string; a: string }[]) {
+  return { '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }
+}
+
 /** The JSON-LD block for a page (as a <script> tag). */
 export function jsonLdFor(path: string): string {
   const graph: object[] = business()
@@ -81,6 +87,18 @@ export function jsonLdFor(path: string): string {
     if (p) {
       graph.push(productLd(p))
       graph.push(crumbs([['Home', '/'], ['Products', '/products/'], [p.name, productPath(p)]]))
+    }
+  }
+  if (r.page === 'chennai') {
+    graph.push(crumbs([['Home', '/'], ['Corporate gifts in Chennai', '/corporate-gifts-chennai/']]))
+    graph.push(faqLd(chennaiCopy.faqs))
+  }
+  if (r.page === 'solution') {
+    const s = solutions.find((x) => x.id === r.id), c = solutionCopy[r.id]
+    if (s && c) {
+      graph.push(crumbs([['Home', '/'], ['Solutions', '/#solutions'], [s.title, `/solutions/${s.id}/`]]))
+      graph.push({ '@type': 'Service', name: s.title, description: c.metaDescription, serviceType: s.title, areaServed: ['Chennai', 'India'], provider: { '@id': abs('/#org') } })
+      graph.push(faqLd(c.faqs))
     }
   }
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
@@ -138,6 +156,10 @@ export function llmsTxt(): string {
 - Tools: search_products, get_product, list_categories, check_lead_time, request_quote
 - request_quote creates a quote request, not an order. Use it only after the person has confirmed their details and agreed to share them.
 - ${PRICE_NOTE}
+
+## Guides
+- Corporate gifts in Chennai: ${abs('/corporate-gifts-chennai/')}
+${solutions.map((s) => `- ${s.title}: ${abs(`/solutions/${s.id}/`)}`).join('\n')}
 
 ## Catalogue
 - Product feed (JSON): ${abs('/catalog.json')}
