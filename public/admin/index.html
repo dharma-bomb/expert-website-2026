@@ -68,8 +68,19 @@
   .secs { background:#fff; border:1px solid var(--line); border-radius:18px; padding:8px; position: sticky; top: 76px }
   .secs button { display:block; width:100%; text-align:left; border:0; background:none; padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:600; color:var(--graphite) }
   .secs button.on { background:var(--peach); color:var(--ink) }
-  .item { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:12px }
-  .item.hidden { opacity:.55 }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 16px }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:8px 16px; border-radius:999px; cursor:pointer; font-weight:600; color:var(--graphite) }
+  .tabs button.on { background:var(--ink); border-color:var(--ink); color:#fff }
+  .item { background:#fff; border:1px solid var(--line); border-radius:18px; padding:0; margin-bottom:10px; overflow:hidden }
+  .item summary { list-style:none; display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; font-weight:700; font-size:15px }
+  .item summary::-webkit-details-marker { display:none }
+  .item summary .t { flex:1 } .item .chev { color:var(--mist); transition:transform .2s } .item[open] .chev { transform:rotate(180deg) }
+  .item summary .th { width:44px; height:44px; border-radius:10px; background:var(--smoke); border:1px solid var(--line); object-fit:cover; flex:none }
+  .item .ib { padding:4px 18px 16px; border-top:1px solid var(--line) } .item .ib .frow:first-child { margin-top:14px }
+  .sw { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--graphite); cursor:pointer }
+  .sw input { display:none } .sw i { width:34px; height:20px; border-radius:99px; background:#d4d4da; position:relative; transition:.2s } .sw i:after { content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.2s }
+  .sw input:checked + i { background:var(--green) } .sw input:checked + i:after { left:16px }
+  .item.hidden summary { opacity:.55 }
   .item h4 { margin:0 0 12px; font-size:15px; display:flex; justify-content:space-between; align-items:center; gap:10px }
   .frow { margin-bottom: 12px } .frow textarea { min-height: 42px; resize: vertical }
   .frow.changed textarea, .frow.changed input { border-color: var(--orange); background: #fffaf7 }
@@ -470,7 +481,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLea
 
 /* ---------------------------------------------------------------- website editor */
 const IMG_FIELDS = /\.(image|logo|blank|branded)$/;
-const LISTS = { products: 'items', solutions: 'items', branding: 'items', industries: 'items', clients: 'logos', why: 'items', process: 'steps' };
+const LISTS = { products: 'items', solutions: 'items', branding: 'items', industries: 'items', clients: 'logos', why: 'items', process: 'steps', workspace: 'items' };
 const NEW_FIELDS = {
   products: [['name', 'Product name'], ['description', 'Short description'], ['image', 'Image'], ['solution', '"Explore" opens solution (e.g. corporate-gifting)']],
   solutions: [['title', 'Title'], ['summary', 'Card summary'], ['detail', 'Detail text'], ['includes', '"Includes" list (one per line)'], ['image', 'Image']],
@@ -478,6 +489,7 @@ const NEW_FIELDS = {
   industries: [['name', 'Industry name'], ['line', 'Short line'], ['image', 'Image']],
   clients: [['name', 'Company name'], ['logo', 'Logo']],
   why: [['title', 'Title'], ['text', 'Text'], ['icon', 'Icon (curation, quality, branding, execution or endToEnd)']],
+  workspace: [['title', 'Title'], ['text', 'Details (shown on hover)'], ['image', 'Photo']],
   process: [['title', 'Step title'], ['text', 'Step text'], ['icon', 'Icon (phone, clipboard, grid, stamp, box or truck)']],
 };
 function imgSrc(v) {
@@ -495,8 +507,8 @@ async function renderSite() {
   if (!S.sec || !secs.includes(S.sec)) S.sec = secs[0];
   $('#view').innerHTML = `
     <h1>Website</h1>
-    <p class="muted" style="margin-top:-8px">Edit any text, then <b>Save changes</b>. The website updates about a minute later. Image previews appear once the new website is live.</p>
-    <div class="wl"><div class="secs" id="secs">${secs.map((s) => `<button class="${s === S.sec ? 'on' : ''}">${esc(s)}</button>`).join('')}</div><div id="sedit"></div></div>`;
+    <p class="muted" style="margin-top:-8px">Pick a section, change what you need, then press <b>Save changes</b>. The site updates in about a minute.</p>
+    <div class="tabs" id="secs">${secs.map((s) => `<button class="${s === S.sec ? 'on' : ''}">${esc(s)}</button>`).join('')}</div><div id="sedit"></div>`;
   $('#secs').querySelectorAll('button').forEach((b) => b.onclick = () => { S.sec = b.textContent; renderSite() });
   drawSection();
 }
@@ -512,12 +524,19 @@ function groupsOf(sec) {
 }
 function val(r) { return S.edits[r.key] !== undefined ? S.edits[r.key] : r.value }
 const shown = (r) => r.value || r.current || ''   // what the website shows now
+S.open = S.open || {}
+function thumbOf(g) {
+  const r = g.rows.find((x) => IMG_FIELDS.test(x.key)); if (!r) return '';
+  const src = imgSrc(val(r) || r.current);
+  return src ? `<img class="th" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="th"></span>';
+}
 function drawSection() {
   const groups = groupsOf(S.sec), secKey = (S.content.find((r) => r.section === S.sec) || {}).key.split('.')[0];
-  $('#sedit').innerHTML = groups.map((g) => {
+  $('#sedit').innerHTML = groups.map((g, gi) => {
     const hiddenKey = g.key + '.hidden', hidden = /^(yes|true|1)$/i.test(S.edits[hiddenKey] !== undefined ? S.edits[hiddenKey] : ((S.content.find((r) => r.key === hiddenKey) || {}).value || ''));
-    return `<div class="item ${hidden ? 'hidden' : ''}"><h4><span>${esc(g.title)}</span>${g.list ? `<label class="small muted"><input type="checkbox" data-hide="${esc(hiddenKey)}" ${hidden ? 'checked' : ''}> Hide on website</label>` : ''}</h4>
-      ${g.rows.filter((r) => !/\.hidden$/.test(r.key)).map((r) => fieldHtml(r)).join('')}</div>`;
+    const open = S.open[g.key] !== undefined ? S.open[g.key] : !g.list && gi === 0;
+    return `<details class="item ${hidden ? 'hidden' : ''}" data-g="${esc(g.key)}" ${open ? 'open' : ''}><summary>${thumbOf(g)}<span class="t">${esc(g.title)}</span>${g.list ? `<label class="sw" title="Show or hide on the website"><input type="checkbox" data-hide="${esc(hiddenKey)}" ${hidden ? '' : 'checked'}><i></i><span>${hidden ? 'Hidden' : 'Showing'}</span></label>` : ''}<b class="chev">▾</b></summary>
+      <div class="ib">${g.rows.filter((r) => !/\.hidden$/.test(r.key)).map((r) => fieldHtml(r)).join('')}</div></details>`;
   }).join('') + (LISTS[secKey] ? `<button class="btn ghost" id="additem">+ Add new ${esc(S.sec.replace(/s$/, '').toLowerCase())}</button>` : '') +
     `<div class="savebar" id="savebar" style="display:${Object.keys(S.edits).length ? 'flex' : 'none'}"><span id="nchg"></span><span><button class="btn ghost" id="discard">Discard</button> <button class="btn" id="savec">Save changes</button></span></div>`;
   wireSection(secKey);
@@ -547,7 +566,9 @@ function wireSection(secKey) {
     else S.edits[el.dataset.k] = el.dataset.t && r && el.value === r.current ? '' : el.value;
     el.closest('.frow').classList.toggle('changed', S.edits[el.dataset.k] !== undefined); markDirty();
   });
-  ed.querySelectorAll('[data-hide]').forEach((el) => el.onchange = () => { S.edits[el.dataset.hide] = el.checked ? 'yes' : ''; drawSection() });
+  ed.querySelectorAll('details.item').forEach((d) => d.addEventListener('toggle', () => { S.open[d.dataset.g] = d.open }));
+  ed.querySelectorAll('.sw').forEach((l) => l.onclick = (e) => e.stopPropagation());
+  ed.querySelectorAll('[data-hide]').forEach((el) => el.onchange = () => { S.edits[el.dataset.hide] = el.checked ? '' : 'yes'; drawSection() });
   ed.querySelectorAll('[data-img]').forEach((el) => el.onchange = async () => {
     const f = el.files[0]; if (!f) return;
     if (f.size > S.maxUploadMb * 1048576) return fail(new Error('Image is larger than ' + S.maxUploadMb + ' MB'));
@@ -578,7 +599,7 @@ function addItem(secKey) {
     S.content.push({ section: S.sec, label: `${first} › ${lbl}`, key, current: '', value: '' });
     if (i === 0) S.edits[key] = first;
   });
-  drawSection(); toast('Fill in the new item, then Save changes');
+  S.open[`${secKey}.${list}.${id}`] = true; drawSection(); toast('Fill in the new item, then Save changes');
   setTimeout(() => { const items = $('#sedit').querySelectorAll('.item'); items[items.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 50);
 }
 

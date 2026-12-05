@@ -1,0 +1,57 @@
+{
+  "eyebrow": "Inside Expert",
+  "title": "Where your brand gets made",
+  "highlight": "brand",
+  "intro": "Design, sampling, branding and packing happen under one roof in Thiruverkadu, Chennai. Hover or tap a photo to see what happens there.",
+  "points": "In-house design studio\nSampling and quality checks\nBranding and packing line",
+  "items": [
+    {
+      "id": "design-studio",
+      "title": "Design studio",
+      "text": "Artwork, mock-ups and brand-fit checks before anything is produced.",
+      "image": ""
+    },
+    {
+      "id": "sample-room",
+      "title": "Sample room",
+      "text": "Physical samples you can approve before the full order is made.",
+      "image": ""
+    },
+    {
+      "id": "branding-floor",
+      "title": "Branding floor",
+      "text": "Printing, embroidery, engraving and embossing with your logo.",
+      "image": ""
+    },
+    {
+      "id": "quality-desk",
+      "title": "Quality desk",
+      "text": "Every piece inspected against the approved sample.",
+      "image": ""
+    },
+    {
+      "id": "packing-line",
+      "title": "Packing line",
+      "text": "Kits assembled, packed and labelled for each recipient.",
+      "image": ""
+    },
+    {
+      "id": "product-wall",
+      "title": "Product wall",
+      "text": "Hundreds of gifts and merchandise options to choose from.",
+      "image": ""
+    },
+    {
+      "id": "meeting-room",
+      "title": "Meeting room",
+      "text": "Where our team plans your order with you, in person or online.",
+      "image": ""
+    },
+    {
+      "id": "dispatch",
+      "title": "Dispatch",
+      "text": "Bulk and doorstep deliveries across Tamil Nadu and India.",
+      "image": ""
+    }
+  ]
+}

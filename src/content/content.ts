@@ -16,8 +16,9 @@ import industries from '../../content/industries.json'
 import clients from '../../content/clients.json'
 import why from '../../content/why.json'
 import contact from '../../content/contact.json'
+import workspace from '../../content/workspace.json'
 
-export const content = { company, opening, about, products, solutions, process: processSteps, branding, industries, clients, why, contact }
+export const content = { company, opening, about, products, solutions, process: processSteps, branding, industries, clients, why, workspace, contact }
 export type Content = typeof content
 
 type AnyItem = { id?: string; name?: string; title?: string }
