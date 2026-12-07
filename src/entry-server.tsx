@@ -7,7 +7,7 @@ import { products, setProducts } from './catalog/catalog'
 import { solutions } from './content/data'
 
 /** Every page to pre-render (call after setProducts). */
-export const pathsFor = () => ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/corporate-gifts-chennai/', ...solutions.map((s) => `/solutions/${s.id}/`), '/quote/', '/thank-you/', '/privacy/', '/ai/', '/404']
+export const pathsFor = () => ['/', '/products/', ...products.map((p) => `/products/${p.slug}/`), '/corporate-gifts-chennai/', ...solutions.map((s) => `/solutions/${s.id}/`), '/byb/', '/quote/', '/thank-you/', '/privacy/', '/ai/', '/404']
 export { setProducts }
 export const currentProducts = () => products
 

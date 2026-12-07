@@ -2,6 +2,8 @@ import App from './App'
 import { CatalogPage } from './pages/CatalogPage'
 import { NotFoundPage, ProductPage } from './pages/ProductPage'
 import { PrivacyPage, QuotePage, ThanksPage } from './pages/QuotePage'
+import { BybPage } from './pages/BybPage'
+import { bybCopy } from './content/byb'
 import { AiPage } from './pages/AiPage'
 import { ChennaiPage, SolutionPage } from './pages/SeoPages'
 import { chennaiCopy, solutionCopy } from './content/seoPages'
@@ -14,6 +16,7 @@ export function Page({ path }: { path: string }) {
   if (r.page === 'home') return <App />
   if (r.page === 'catalog') return <CatalogPage />
   if (r.page === 'quote') return <QuotePage />
+  if (r.page === 'byb') return <BybPage />
   if (r.page === 'thanks') return <ThanksPage />
   if (r.page === 'privacy') return <PrivacyPage />
   if (r.page === 'ai') return <AiPage />
@@ -52,6 +55,7 @@ export function headFor(path: string): { title: string; description: string; url
     return c ? { title: c.metaTitle, description: c.metaDescription, url: `${site.url}/solutions/${r.id}/` } : null
   }
   if (r.page === 'quote') return { title: `Request a quote | ${site.name}`, description: 'Send us your requirement for corporate gifts, branded merchandise or welcome kits and get options, prices and lead times.', url: `${site.url}/quote/` }
+  if (r.page === 'byb') return { title: bybCopy.metaTitle, description: bybCopy.metaDescription, url: `${site.url}/byb/` }
   if (r.page === 'thanks') return { title: `Thank you | ${site.name}`, description: 'Your quote request has been received.', url: `${site.url}/thank-you/` }
   if (r.page === 'privacy') return { title: `Privacy Policy | ${site.name}`, description: `How ${site.name} uses the personal data you share in an enquiry or quote request.`, url: `${site.url}/privacy/` }
   if (r.page === 'ai') return { title: `AI assistants and MCP | ${site.name}`, description: `Connect Claude, ChatGPT, Copilot or Gemini to the ${site.name} catalogue through our MCP server and send quote requests.`, url: `${site.url}/ai/` }

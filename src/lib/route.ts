@@ -16,6 +16,7 @@ export type Route =
   | { page: 'catalog' }
   | { page: 'product'; slug: string }
   | { page: 'quote' }
+  | { page: 'byb' }
   | { page: 'thanks' }
   | { page: 'privacy' }
   | { page: 'ai' }
@@ -27,6 +28,7 @@ export function routeFor(pathname: string): Route {
   const p = pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '/') || '/'
   if (p === '/') return { page: 'home' }
   if (p === '/products/' || p === '/products') return { page: 'catalog' }
+  if (p === '/byb/') return { page: 'byb' }
   if (p === '/quote/') return { page: 'quote' }
   if (p === '/thank-you/') return { page: 'thanks' }
   if (p === '/privacy/') return { page: 'privacy' }

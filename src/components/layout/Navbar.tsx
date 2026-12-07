@@ -10,7 +10,7 @@ import { useQuoteList } from '../../catalog/quoteList'
 export function Navbar() {
   const [solid, setSolid] = useState(false)
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(isHome() ? '#home' : currentPath().startsWith('/products') ? '/products/' : '')
+  const [active, setActive] = useState(isHome() ? '#home' : currentPath().startsWith('/products') ? '/products/' : currentPath().startsWith('/byb') ? '/byb/' : '')
   const { scrollTo, stop, start } = useScroll()
   const quoteCount = useQuoteList().length
 
