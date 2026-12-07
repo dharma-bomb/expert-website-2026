@@ -151,6 +151,7 @@ const API = {
   logout: function () { return true; },
   products: function () { return api_products(); },
   saveProduct: function (p) { return api_saveProduct(p); },
+  importProducts: function (list) { return api_importProducts(list); },
   deleteProduct: function (sku) { return api_deleteProduct(sku); },
 };
 
@@ -634,6 +635,17 @@ function api_saveProduct(p) {
   sh.getRange(target, 1, 1, row.length).setValues([row]);
   sh.getRange(target, 16).setWrap(true);
   return rowToProduct_(row);
+}
+/** Bulk upload: saves up to 25 products per call; one product failing does not stop the others. */
+function api_importProducts(list) {
+  require_();
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    return (list || []).slice(0, 25).map(function (p) {
+      try { api_saveProduct(p); return { sku: p && p.sku, ok: true }; }
+      catch (e) { return { sku: p && p.sku, ok: false, error: String(e && e.message || e) }; }
+    });
+  } finally { lock.releaseLock(); }
 }
 function api_deleteProduct(sku) {
   require_('Admin');

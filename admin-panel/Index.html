@@ -635,7 +635,7 @@ async function renderProducts() {
     <p class="muted" style="margin-top:-8px">The catalogue on the website and for AI assistants. Changes show on the website in about 2–3 minutes.
       Leave anything you don't know <b>empty</b>: the website then says "on request" and never guesses. Prices are ₹ per unit, <b>excluding GST</b>.</p>
     <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq || '')}" style="min-width:260px">
-      <button class="btn" id="padd">+ Add product</button></div>
+      <button class="btn" id="padd">+ Add product</button><button class="btn ghost" id="pbulk">Bulk upload (Excel)</button></div>
     ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>Status</th><th class="hide-m">Landing page</th></tr></thead><tbody>
       ${list.map((p) => `<tr data-sku="${esc(p.sku)}" style="cursor:pointer" class="${p.visible ? '' : 'off'}">
         <td>${p.image ? `<img class="pthumb" src="${esc(imgSrc(p.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
@@ -648,6 +648,7 @@ async function renderProducts() {
       : `<div class="empty">No products yet. Click <b>+ Add product</b>.<br><span class="small">Until you add the first one, the website shows its 8 sample products.</span></div>`}`;
   $('#pq').oninput = (e) => { S.pq = e.target.value; const pos = e.target.selectionStart; renderProducts().then(() => { const el = $('#pq'); el.focus(); el.setSelectionRange(pos, pos) }) };
   $('#padd').onclick = () => editProduct(null);
+  $('#pbulk').onclick = bulkUpload;
   $('#view').querySelectorAll('tr[data-sku]').forEach((tr) => tr.onclick = () => editProduct(S.products.find((p) => p.sku === tr.dataset.sku)));
 }
 
@@ -897,6 +898,112 @@ function editProduct(orig) {
       if (i >= 0) S.products[i] = saved; else S.products.push(saved);
       close(); toast('Saved — the website updates in about 2–3 minutes'); renderProducts();
     } catch (err) { fail(err); b.disabled = false }
+  };
+}
+
+
+/* ---------------------------------------------------------------- bulk upload (Excel) */
+const IMPORT_MAP = {"sku": "sku", "productname": "name", "category": "category", "subcategory": "subcategory", "brand": "brand", "producttype": "product_type", "status": "status", "shortdescription": "summary", "fulldescription": "description", "keyfeatures": "key_features", "searchtags": "tags", "collections": "collections", "solutions": "solutions", "occasions": "occasions", "colours": "colours", "brandingmethods": "branding_methods", "ecofriendly": "eco", "newarrival": "new_arrival", "bestseller": "best_seller", "material": "sp:Material", "size": "sp:Size", "capacity": "sp:Capacity", "weight": "sp:Weight", "dimensionslwh": "sp:Dimensions (L×W×H)", "modelnumber": "sp:Model number", "countryoforigin": "sp:Country of origin", "warranty": "sp:Warranty", "certifications": "sp:Certifications", "packagecontents": "sp:Package contents", "hsncode": "hsn", "gst": "gst_rate", "moq": "moq", "b2bpriceexclgst": "b2b_price", "slab1fromqty": "s1q", "slab1price": "s1p", "slab1leaddays": "s1d", "slab2fromqty": "s2q", "slab2price": "s2p", "slab2leaddays": "s2d", "slab3fromqty": "s3q", "slab3price": "s3p", "slab3leaddays": "s3d", "leadtime": "lead_time", "bulkenquiry": "bulk_enquiry", "customizationavailable": "customization", "brandingcharges": "branding_charges", "mrp": "mrp", "sellingprice": "selling_price", "stockavailability": "stock", "availablequantity": "stock_qty", "vendorname": "v:name", "vendorcontactperson": "v:contact", "vendorphone": "v:phone", "vendoremail": "v:email", "vendorcostprice": "v:cost", "vendornotes": "v:notes"};
+const normH = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const SPEC_LABELS = SPEC_FIELDS.map((x) => x[0]);
+function loadXlsx() {
+  return window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the Excel reader. Refresh the page and try again.')); document.head.appendChild(s) });
+}
+const yesV = (v) => /^(yes|y|true|1)$/i.test(String(v).trim());
+const splitList = (v) => String(v || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+const numV = (v) => { const t = String(v).replace(/[₹,\s]/g, ''); return t === '' ? '' : (isNaN(+t) ? NaN : +t) };
+const slugV = (s) => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function colSlug(name, warn) {
+  const t = String(name).trim().toLowerCase();
+  const hit = COLLECTIONS.concat(SOLUTIONS).find((c) => c[0] === t || c[1].toLowerCase() === t || slugV(c[1]) === slugV(t));
+  if (!hit) warn.push('Unknown collection/solution "' + name + '"'); return hit ? hit[0] : null;
+}
+/** One spreadsheet row → { product, issues, warnings, isNew }. Empty cells keep what the product already has. */
+function rowToImport(r, existing) {
+  const issues = [], warn = [], g = (k) => String(r[k] == null ? '' : r[k]).trim();
+  const p = existing ? JSON.parse(JSON.stringify(existing)) : { sku: '', slug: '', name: '', category: '', collections: [], occasions: [], colours: [], branding_methods: [], specs: {}, key_features: [], tags: [], price_tiers: [], vendor: {}, status: 'Draft', description_html: '', image: '', tag: '' };
+  p.originalSku = existing ? existing.sku : '';
+  p.sku = g('sku').toUpperCase().replace(/\s+/g, '-');
+  ['name', 'category', 'subcategory', 'brand', 'product_type', 'summary', 'hsn', 'lead_time', 'branding_charges', 'stock'].forEach((k) => { if (g(k)) p[k] = g(k) });
+  if (g('description')) { p.description = g('description'); p.description_html = g('description').split(/\n+/).map((x) => '<p>' + esc(x) + '</p>').join('') }
+  if (g('key_features')) p.key_features = splitList(g('key_features').replace(/\n/g, ';'));
+  ['tags', 'occasions', 'colours', 'branding_methods'].forEach((k) => { if (g(k)) p[k] = splitList(g(k)) });
+  ['eco', 'new_arrival', 'best_seller', 'bulk_enquiry', 'customization'].forEach((k) => { if (g(k)) p[k] = yesV(g(k)) });
+  ['gst_rate', 'moq', 'b2b_price', 'mrp', 'selling_price', 'stock_qty'].forEach((k) => { if (g(k) !== '') { const n = numV(g(k)); if (isNaN(n)) issues.push('"' + g(k) + '" is not a number (' + k.replace(/_/g, ' ') + ')'); else p[k] = String(n) } });
+  if (g('stock') && STOCK_OPTS.indexOf(p.stock) < 0) { const hit = STOCK_OPTS.find((o) => o.toLowerCase() === g('stock').toLowerCase()); if (hit) p.stock = hit; else issues.push('Stock must be one of: ' + STOCK_OPTS.join(', ')) }
+  if (g('status')) { const hit = ['Active', 'Draft', 'Inactive'].find((o) => o.toLowerCase() === g('status').toLowerCase()); if (hit) p.status = hit; else issues.push('Status must be Active, Draft or Inactive') }
+  SPEC_LABELS.forEach((l) => { const v = g('sp:' + l); if (v) p.specs[l] = v });
+  p.vendor = Object.assign({ name: '', contact: '', phone: '', email: '', cost: '', notes: '' }, p.vendor);
+  ['name', 'contact', 'phone', 'email', 'cost', 'notes'].forEach((k) => { if (g('v:' + k)) p.vendor[k] = g('v:' + k) });
+  // collections and solutions
+  const keep = (list) => (p.collections || []).filter((c) => list.some((x) => x[0] === c));
+  if (g('collections') || g('solutions')) {
+    const other = (p.collections || []).filter((c) => !COLLECTIONS.concat(SOLUTIONS).some((x) => x[0] === c));
+    const cols = g('collections') ? splitList(g('collections')).map((x) => colSlug(x, warn)).filter(Boolean) : keep(COLLECTIONS);
+    const sols = g('solutions') ? splitList(g('solutions')).map((x) => colSlug(x, warn)).filter(Boolean) : keep(SOLUTIONS);
+    p.collections = [...new Set([...cols, ...sols, ...other])];
+  }
+  // price slabs: each runs until the next one starts
+  const tiers = [1, 2, 3].map((i) => ({ q: g('s' + i + 'q'), p: g('s' + i + 'p'), d: g('s' + i + 'd') })).filter((t) => t.q !== '');
+  if (tiers.length) {
+    const t2 = tiers.map((t) => ({ min_qty: numV(t.q), unit_price_inr: numV(t.p), lead_time_days: numV(t.d), max_qty: null })).sort((a, b) => a.min_qty - b.min_qty);
+    if (t2.some((t) => [t.min_qty, t.unit_price_inr, t.lead_time_days].some((n) => typeof n === 'number' && isNaN(n)))) issues.push('Price slabs must be numbers');
+    else { t2.forEach((t, i) => { if (t2[i + 1]) t.max_qty = t2[i + 1].min_qty - 1 }); p.price_tiers = t2 }
+  }
+  if (!p.sku) issues.push('SKU is missing'); else if (!/^[A-Z0-9][A-Z0-9._-]*$/.test(p.sku)) issues.push('SKU can only use letters, numbers and dashes');
+  if (!p.name) issues.push('Product name is missing');
+  if (p.status === 'Active') { if (!p.category) issues.push('Active products need a category'); if (!p.summary) issues.push('Active products need a short description') }
+  p.visible = p.status === 'Active';
+  return { product: p, issues, warn, isNew: !existing };
+}
+async function parseSheet(file) {
+  await loadXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets['Products'] || wb.Sheets[wb.SheetNames.find((n) => !/read me|lists|example/i.test(n))] || wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+  const hi = rows.slice(0, 6).findIndex((r) => r.some((c) => normH(c) === 'sku'));
+  if (hi < 0) throw new Error('Could not find the "SKU*" column. Please use the Expert product upload template and keep its header row.');
+  const keys = rows[hi].map((h) => IMPORT_MAP[normH(h)] || '');
+  return rows.slice(hi + 1).map((r, i) => ({ n: hi + i + 2, r: Object.fromEntries(keys.map((k, c) => [k, r[c]]).filter(([k]) => k)) }))
+    .filter((x) => Object.values(x.r).some((v) => String(v == null ? '' : v).trim()));
+}
+function bulkUpload() {
+  modal(`<h2>Bulk upload products</h2>
+    <p class="muted" style="margin-top:0">1. <a href="Expert-Product-Upload-Template.xlsx" download>Download the Excel template</a> and fill one row per product.<br>
+    2. Choose the filled file below. You will see a preview before anything is saved.<br>
+    3. Add the photos afterwards, product by product.</p>
+    <label class="btn" style="display:inline-block">Choose Excel file<input type="file" id="bfile" accept=".xlsx,.xls,.csv" hidden></label> <button class="btn ghost" data-close>Cancel</button>
+    <div id="bprev" style="margin-top:16px"></div>`);
+  $('#bfile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const box = $('#bprev'); box.innerHTML = '<div class="loading">Reading file…</div>';
+    try {
+      if (!S.products) S.products = await api('api_products');
+      const raw = await parseSheet(f);
+      if (!raw.length) throw new Error('No products found. Fill the "Products" sheet starting from the row under the header.');
+      const seen = {};
+      const items = raw.map((x) => {
+        const sku = String(x.r.sku || '').trim().toUpperCase().replace(/\s+/g, '-');
+        const it = rowToImport(x.r, S.products.find((p) => p.sku.toUpperCase() === sku)); it.n = x.n;
+        if (sku && seen[sku]) it.issues.push('SKU ' + sku + ' is repeated in row ' + seen[sku]); else if (sku) seen[sku] = x.n;
+        return it;
+      });
+      const ok = items.filter((i) => !i.issues.length), bad = items.length - ok.length;
+      box.innerHTML = `<p><b>${ok.filter((i) => i.isNew).length}</b> new, <b>${ok.filter((i) => !i.isNew).length}</b> updates${bad ? `, <b style="color:var(--red)">${bad} with problems (they will be skipped)</b>` : ''}.</p>
+        <div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px"><table style="border:0;border-radius:0"><thead><tr><th>Row</th><th>SKU</th><th>Product</th><th></th></tr></thead><tbody>
+        ${items.map((i) => `<tr><td>${i.n}</td><td>${esc(i.product.sku)}</td><td>${esc(i.product.name)}</td><td class="small">${i.issues.length ? '<span class="due">' + esc(i.issues.join('; ')) + '</span>' : (i.isNew ? '<span class="pill Won">New</span>' : '<span class="pill">Update</span>') + (i.warn.length ? ' <span class="muted">' + esc(i.warn.join('; ')) + '</span>' : '')}</td></tr>`).join('')}</tbody></table></div>
+        <div style="margin-top:14px"><button class="btn" id="bgo" ${ok.length ? '' : 'disabled'}>Import ${ok.length} product${ok.length === 1 ? '' : 's'}</button></div><div id="bprog" class="muted small" style="margin-top:8px"></div>`;
+      $('#bgo').onclick = async (ev) => {
+        ev.target.disabled = true; const done = []; const fails = [];
+        for (let i = 0; i < ok.length; i += 20) {
+          $('#bprog').textContent = 'Importing… ' + Math.min(i, ok.length) + ' of ' + ok.length;
+          try { (await api('api_importProducts', ok.slice(i, i + 20).map((x) => x.product))).forEach((r) => (r.ok ? done : fails).push(r)) }
+          catch (err) { return fail(err) }
+        }
+        S.products = await api('api_products'); renderProducts();
+        $('#bprev').innerHTML = `<p><b>${done.length}</b> product${done.length === 1 ? '' : 's'} imported.${fails.length ? ' <b class="due">' + fails.length + ' failed:</b>' : ''}</p>${fails.map((x) => `<div class="small due">${esc(x.sku)}: ${esc(x.error)}</div>`).join('')}<p class="muted">The website updates in about 2–3 minutes. Now open each product to add its photo.</p><button class="btn" data-close>Done</button>`;
+      };
+    } catch (err) { box.innerHTML = ''; fail(err) }
   };
 }
 
