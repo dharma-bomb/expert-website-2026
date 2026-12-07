@@ -177,7 +177,7 @@ function doPost(e) {
 function doGet() { return json_({ ok: true, service: 'expert-admin', panel: ADMIN_URL }); }
 
 /* =========================================================== assignment email CCs */
-/* Copied on every assignment: the 3 permanent CCs set on the Team page + everyone whose Role is Sales Manager. */
+/* Copied on every assignment: the 3 permanent CCs set on the Team page + the Sales Managers (all of them by default; when assigning from a lead you can pick which ones). */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function mailSettings_() {
   const p = PropertiesService.getScriptProperties();
@@ -193,15 +193,15 @@ function api_saveMailSettings(v) {
   p.setProperty('CC_LIST', JSON.stringify(cc));
   return mailSettings_();
 }
-function ccFor_(to) {
+function ccFor_(to, pick) {
   const s = mailSettings_(), seen = {}; seen[String(to).toLowerCase()] = 1;
-  const managers = readTeam_().filter(function (t) { return t.active && t.role === 'Sales Manager'; }).map(function (t) { return t.email; });
+  const managers = readTeam_().filter(function (t) { return t.active && t.role === 'Sales Manager' && (!pick || pick.indexOf(t.email) >= 0); }).map(function (t) { return t.email; });
   return s.cc.concat(managers).filter(function (e) { e = String(e || '').toLowerCase(); if (!e || seen[e]) return false; seen[e] = 1; return true; }).join(',');
 }
 
 /* =========================================================== assignment email */
 /** Emails the salesperson everything they need to follow up the lead (they don't need to log in). */
-function sendAssignEmail_(to, lead, by, followUp) {
+function sendAssignEmail_(to, lead, by, followUp, pickManagers) {
   const team = readTeam_();
   const who = (team.filter(function (t) { return t.email === to; })[0] || {}).name || to.split('@')[0];
   const row = function (k, v) { return v ? '<tr><td style="padding:6px 14px 6px 0;color:#666;vertical-align:top">' + k + '</td><td style="padding:6px 0"><b>' + esc_(v) + '</b></td></tr>' : ''; };
@@ -223,7 +223,7 @@ function sendAssignEmail_(to, lead, by, followUp) {
     (lead.email ? '<a href="mailto:' + esc_(lead.email) + '?subject=' + encodeURIComponent('Your enquiry with Expert Corporate Solutions') + '">Email the customer</a>' : '') +
     '</p><p style="color:#666">Reply to this email with updates and ' + esc_(by.name) + ' will see them.</p></div>';
   MailApp.sendEmail({
-    to: to, cc: ccFor_(to), replyTo: by.email, name: 'Expert Leads',
+    to: to, cc: ccFor_(to, pickManagers), replyTo: by.email, name: 'Expert Leads',
     subject: 'New lead for you: ' + (lead.company || lead.name) + ' (' + lead.id + ')',
     htmlBody: html,
     body: 'New lead ' + lead.id + ' assigned by ' + by.name + '\nCompany: ' + lead.company + '\nContact: ' + lead.name + '\nPhone: ' + lead.phone +
@@ -379,7 +379,7 @@ function api_updateLead(id, patch) {
     sh.getRange(row, c['salesperson'] + 1).setValue(to);
     log_(id, m.name, 'Assigned', nameOf(lead.salesperson) + ' → ' + nameOf(to));
     if (NOTIFY_ON_ASSIGN && to && to !== m.email) {
-      try { sendAssignEmail_(to, lead, m, patch.followUp !== undefined ? patch.followUp : lead.followUp); }
+      try { sendAssignEmail_(to, lead, m, patch.followUp !== undefined ? patch.followUp : lead.followUp, Array.isArray(patch.ccManagers) ? patch.ccManagers.map(function (e) { return String(e).toLowerCase(); }) : null); }
       catch (e) { log_(id, m.name, 'Email', 'Could not email ' + to + ': ' + (e && e.message || e)); }
     }
   }

@@ -149,6 +149,7 @@
   select.asg.none { border-color:var(--orange, #e85222); color:#b4400f; background:var(--peach, #fff3ec); font-weight:600 }
   .assign { margin-top:14px; border:1.5px solid var(--orange, #e85222); background:var(--peach, #fff3ec); border-radius:16px; padding:14px 16px }
   .assign-h { font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#b4400f; margin-bottom:8px }
+  .ccm { display:flex; flex-wrap:wrap; gap:8px } .ccm label { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; background:#fff }
   .assign-row { display:flex; gap:10px } .assign-row select { flex:1; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:#fff }
   .assign-name { font-weight:700; font-size:17px }
   .drawer.full { width:100%; border-left:0; background:#fafafa }
@@ -388,7 +389,9 @@ function openLead(id) {
       <div class="quick"><a href="tel:${esc(l.phone)}">Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Your enquiry with Expert Corporate Solutions')}">Email</a></div>
       <div class="assign"><div class="assign-h">Assigned to</div>
         ${canAssign
-          ? `<div class="assign-row"><select id="a-sp"><option value="">Unassigned</option>${S.team.map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" id="a-go">Assign &amp; email</button></div><div class="hint">They get an email with the enquiry details right away.</div>`
+          ? `<div class="assign-row"><select id="a-sp"><option value="">Unassigned</option>${S.team.map((t) => `<option value="${esc(t.email)}" ${t.email === l.salesperson ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" id="a-go">Assign &amp; email</button></div>
+            ${S.team.some((t) => t.role === 'Sales Manager') ? `<div class="assign-h" style="margin-top:12px">Copy sales managers</div><div class="ccm">${S.team.filter((t) => t.role === 'Sales Manager').map((t) => `<label><input type="checkbox" data-ccm="${esc(t.email)}" checked> ${esc(t.name)}</label>`).join('')}</div>` : ''}
+            <div class="hint">They get an email with the enquiry details right away. The permanent CC emails are always copied.</div>`
           : `<div class="assign-name">${esc(nameOf(l.salesperson))}</div>`}
       </div>
       <div class="kv" style="margin-top:14px">
@@ -431,7 +434,7 @@ function openLead(id) {
   };
   if (canAssign) $('#a-go').onclick = async (e) => {
     const b = e.target; b.disabled = true;
-    try { const upd = await api('api_updateLead', l.id, { salesperson: $('#a-sp').value, followUp: $('#f-fu').value }); replace(upd); toast(upd.salesperson ? 'Assigned to ' + nameOf(upd.salesperson) + ' — email sent' : 'Unassigned'); openLead(l.id); if (S.view !== 'site') render() }
+    try { const upd = await api('api_updateLead', l.id, { salesperson: $('#a-sp').value, followUp: $('#f-fu').value, ccManagers: [...document.querySelectorAll('[data-ccm]:checked')].map((x) => x.dataset.ccm) }); replace(upd); toast(upd.salesperson ? 'Assigned to ' + nameOf(upd.salesperson) + ' — email sent' : 'Unassigned'); openLead(l.id); if (S.view !== 'site') render() }
     catch (err) { fail(err); b.disabled = false }
   };
   $('#addnote').onclick = async (e) => {
