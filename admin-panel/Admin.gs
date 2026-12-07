@@ -10,6 +10,7 @@
  *          request still needs a valid login.)
  * FIRST LOGIN: run  setupAdmin  once — the log shows your email and a temporary password.
  * ROLES:  Admin    = everything: dashboard, leads, assigning salespeople, products, website, team.
+ *         Sales Person = gets leads assigned to them by email (no lead data in the panel yet; products only if they log in).
  *         Employee = Products only (add / edit products, specs, photos and vendor details). No lead data.
  * PRODUCTS: the Products page keeps the "Catalogue" tab (one row per product).
  *         Vendor columns stay in the sheet and the admin panel only; the website never reads them.
@@ -83,11 +84,13 @@ function readTeamRaw_() {
   return sh.getRange(2, 1, n, 5).getValues().map(function (r, i) {
     return {
       row: i + 2, email: String(r[0]).trim().toLowerCase(), name: String(r[1] || r[0]).trim(),
-      role: String(r[2] || '').trim() === 'Admin' ? 'Admin' : 'Employee',
+      role: roleOf_(r[2]),
       active: !(r[3] === false || /^(no|false|0)$/i.test(String(r[3]))), hash: String(r[4] || ''),
     };
   }).filter(function (t) { return t.email; });
 }
+const ROLES = ['Admin', 'Sales Person', 'Employee'];
+function roleOf_(v) { v = String(v || '').trim().toLowerCase(); return v === 'admin' ? 'Admin' : /^sales ?person$/.test(v) ? 'Sales Person' : 'Employee'; }
 function readTeam_() {
   return readTeamRaw_().map(function (t) { return { email: t.email, name: t.name, role: t.role, active: t.active, hasPassword: !!t.hash }; });
 }
@@ -141,6 +144,8 @@ const API = {
   uploadImage: function (file) { return api_uploadImage(file); },
   team: function () { return api_team(); },
   saveTeam: function (rows) { return api_saveTeam(rows); },
+  mailSettings: function () { return api_mailSettings(); },
+  saveMailSettings: function (v) { return api_saveMailSettings(v); },
   changePassword: function (oldPw, newPw) { return api_changePassword(oldPw, newPw); },
   logout: function () { return true; },
   products: function () { return api_products(); },
@@ -170,6 +175,28 @@ function doPost(e) {
 }
 function doGet() { return json_({ ok: true, service: 'expert-admin', panel: ADMIN_URL }); }
 
+/* =========================================================== assignment email CCs */
+/* Set on the Team page: 3 permanent CC addresses + the sales manager. Stored in Script properties. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function mailSettings_() {
+  const p = PropertiesService.getScriptProperties();
+  let cc = []; try { cc = JSON.parse(p.getProperty('CC_LIST') || '[]'); } catch (e) { cc = []; }
+  return { cc: [cc[0] || '', cc[1] || '', cc[2] || ''], manager: p.getProperty('SALES_MANAGER') || '' };
+}
+function api_mailSettings() { require_('Admin'); return mailSettings_(); }
+function api_saveMailSettings(v) {
+  require_('Admin');
+  const one = function (x) { x = String(x || '').trim().toLowerCase(); if (x && !EMAIL_RE.test(x)) throw new Error('"' + x + '" is not a valid email address.'); return x; };
+  const cc = [0, 1, 2].map(function (i) { return one((v.cc || [])[i]); });
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty('CC_LIST', JSON.stringify(cc)); p.setProperty('SALES_MANAGER', one(v.manager));
+  return mailSettings_();
+}
+function ccFor_(to) {
+  const s = mailSettings_(), seen = {}; seen[String(to).toLowerCase()] = 1;
+  return s.cc.concat([s.manager]).filter(function (e) { e = String(e || '').toLowerCase(); if (!e || seen[e]) return false; seen[e] = 1; return true; }).join(',');
+}
+
 /* =========================================================== assignment email */
 /** Emails the salesperson everything they need to follow up the lead (they don't need to log in). */
 function sendAssignEmail_(to, lead, by, followUp) {
@@ -194,7 +221,7 @@ function sendAssignEmail_(to, lead, by, followUp) {
     (lead.email ? '<a href="mailto:' + esc_(lead.email) + '?subject=' + encodeURIComponent('Your enquiry with Expert Corporate Solutions') + '">Email the customer</a>' : '') +
     '</p><p style="color:#666">Reply to this email with updates and ' + esc_(by.name) + ' will see them.</p></div>';
   MailApp.sendEmail({
-    to: to, replyTo: by.email, name: 'Expert Leads',
+    to: to, cc: ccFor_(to), replyTo: by.email, name: 'Expert Leads',
     subject: 'New lead for you: ' + (lead.company || lead.name) + ' (' + lead.id + ')',
     htmlBody: html,
     body: 'New lead ' + lead.id + ' assigned by ' + by.name + '\nCompany: ' + lead.company + '\nContact: ' + lead.name + '\nPhone: ' + lead.phone +
@@ -633,7 +660,7 @@ function api_saveTeam(rows) {
     seen[email] = true;
     const pw = String(r.password || '');
     if (pw && pw.length < 8) throw new Error('Password for ' + email + ' must be at least 8 characters.');
-    out.push([email, clean_(r.name, 80) || email.split('@')[0], r.role === 'Admin' ? 'Admin' : 'Employee', r.active === false ? 'No' : 'Yes', pw ? makeHash_(pw) : (old[email] || '')]);
+    out.push([email, clean_(r.name, 80) || email.split('@')[0], roleOf_(r.role), r.active === false ? 'No' : 'Yes', pw ? makeHash_(pw) : (old[email] || '')]);
   });
   if (!out.some(function (r) { return r[0] === m.email && r[2] === 'Admin' && r[3] === 'Yes'; })) throw new Error('You cannot remove your own Admin access.');
   const sh = teamSheet_();
