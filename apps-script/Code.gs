@@ -234,6 +234,8 @@ function catalog_() {
           tags: list_(get('Search tags')), new_arrival: newA, best_seller: best, tech_specs_html: String(get('Technical specifications (HTML)') || ''),
           b2b_price: b2b, lead_time: leadText || null, bulk_enquiry: yes(get('Bulk order enquiry')),
           customization: yes(get('Customization available')), branding_charges: String(get('Branding charges') || '').trim() || null,
+          sample_available: /^(yes|true|1)$/i.test(String(get('Sample available'))) ? true : (/^(no|false|0)$/i.test(String(get('Sample available'))) ? false : null),
+          sample_lt_days: num_(get('Sample LT (days)')), production_lt_days: num_(get('Production LT (days)')), customization_lt_days: num_(get('Customization LT (days)')),
         });
       });
     }

@@ -45,7 +45,7 @@ export function HowWeWork() {
   }, [reduced])
 
   return (
-    <section ref={ref} id="how-we-work" className="section bg-smoke" aria-labelledby="how-title">
+    <section ref={ref} id="how-we-work" className="section bg-white" aria-labelledby="how-title">
       <div className="shell">
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <Headline id="how-title" text={C.process.title} highlight={words(C.process.highlight)} className="h-lg" />
@@ -53,7 +53,7 @@ export function HowWeWork() {
         </div>
 
         {/* desktop roadmap */}
-        <ol data-road className="relative mt-12 hidden grid-cols-6 lg:grid" aria-label="Our process">
+        <div className="mirror mt-12 hidden rounded-[2rem] px-6 py-8 lg:block"><ol data-road className="relative grid grid-cols-6" aria-label="Our process">
           {steps.map((s, i) => {
             const Icon = icons[s.icon]
             const above = i % 2 === 0
@@ -62,7 +62,7 @@ export function HowWeWork() {
                 <div data-step-text={i} className={`flex h-36 w-full max-w-[220px] flex-col items-center px-2 ${above ? 'justify-end pb-6' : 'invisible'}`}>
                   {above && <StepText title={s.title} text={s.text} />}
                 </div>
-                <div data-node={i} className={`relative z-10 grid size-[104px] place-items-center rounded-full border-2 bg-white ${i === steps.length - 1 ? 'border-orange' : 'border-ink'}`}>
+                <div data-node={i} className={`relative z-10 grid size-[104px] place-items-center rounded-full border-2 bg-white/60 shadow-[0_12px_24px_-10px_rgba(17,17,18,.35),inset_0_2px_0_rgba(255,255,255,.9)] backdrop-blur-md ${i === steps.length - 1 ? 'border-orange' : 'border-ink'}`}>
                   <Icon className="size-8 text-ink" strokeWidth={1.6} aria-hidden />
                   <span className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full bg-orange-dark font-display text-xs font-bold text-white">{s.no}</span>
                 </div>
@@ -79,12 +79,12 @@ export function HowWeWork() {
             <path d={road} fill="none" stroke="#e6e6e9" strokeWidth="24" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             <path d={road} fill="none" stroke="#E85222" strokeWidth="3" strokeDasharray="14 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" clipPath="url(#road-clip)" />
           </svg>
-        </ol>
+        </ol></div>
 
         {/* mobile / tablet: vertical timeline */}
-        <div data-v-list className="relative mt-10 lg:hidden">
-          <span aria-hidden className="absolute bottom-6 left-[31px] top-6 w-2.5 rounded-full bg-[#e6e6e9]" />
-          <span aria-hidden data-v-line className="absolute bottom-6 left-[35px] top-6 w-0.5 origin-top" style={{ backgroundImage: 'repeating-linear-gradient(#E85222 0 10px, transparent 10px 18px)' }} />
+        <div data-v-list className="mirror relative mt-10 rounded-[2rem] p-6 pl-6 lg:hidden">
+          <span aria-hidden className="absolute bottom-10 left-[55px] top-10 w-2.5 rounded-full bg-[#e6e6e9]" />
+          <span aria-hidden data-v-line className="absolute bottom-10 left-[59px] top-10 w-0.5 origin-top" style={{ backgroundImage: 'repeating-linear-gradient(#E85222 0 10px, transparent 10px 18px)' }} />
         <ol className="relative space-y-8 pl-20" aria-label="Our process">
           {steps.map((s, i) => {
             const Icon = icons[s.icon]

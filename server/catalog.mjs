@@ -70,6 +70,8 @@ export function publicProduct(p) {
     key_features: p.key_features || [], tags: p.tags || [],
     lead_time: p.lead_time ?? null, customization_available: p.customization === true, bulk_orders_welcome: p.bulk_enquiry === true,
     branding_charges: p.branding_charges ?? null,
+    sample_available: typeof p.sample_available === 'boolean' ? p.sample_available : null, sample_lead_time_days: p.sample_lt_days ?? null,
+    production_lead_time_days: p.production_lt_days ?? null, customization_lead_time_days: p.customization_lt_days ?? null,
   }
 }
 

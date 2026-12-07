@@ -37,6 +37,9 @@ export function ProductPage({ p }: { p: Product }) {
     ['GST', p.gst_rate == null ? 'On request' : `${p.gst_rate}%`],
     ...(p.brand ? [['Brand', p.brand] as [string, string]] : []),
     ...(p.lead_time ? [['Lead time', p.lead_time] as [string, string]] : []),
+    ...(p.production_lt_days != null ? [['Production time', `${p.production_lt_days} working days`] as [string, string]] : []),
+    ...(p.customization_lt_days != null ? [['Customization time', `${p.customization_lt_days} working days`] as [string, string]] : []),
+    ...(p.sample_available === true ? [['Sample', p.sample_lt_days != null ? `Available, ready in ${p.sample_lt_days} working days` : 'Available'] as [string, string]] : p.sample_available === false ? [['Sample', 'Not available'] as [string, string]] : []),
     ...(p.customization ? [['Customization', 'Available'] as [string, string]] : []),
     ...(p.branding_charges ? [['Branding charges', p.branding_charges] as [string, string]] : []),
   ]

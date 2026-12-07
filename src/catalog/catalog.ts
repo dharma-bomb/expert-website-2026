@@ -45,6 +45,10 @@ export type Product = {
   bulk_enquiry?: boolean
   customization?: boolean
   branding_charges?: string | null
+  sample_available?: boolean | null
+  sample_lt_days?: number | null
+  production_lt_days?: number | null
+  customization_lt_days?: number | null
 }
 
 /** Keeps only safe formatting tags from admin rich text (also runs in the prerender, without a DOM). */
@@ -84,6 +88,8 @@ function normalise(list: Product[]): Product[] {
     new_arrival: p.new_arrival === true, best_seller: p.best_seller === true, tech_specs_html: cleanHtml(p.tech_specs_html),
     b2b_price: p.b2b_price ?? null, lead_time: p.lead_time || null, bulk_enquiry: p.bulk_enquiry === true,
     customization: p.customization === true, branding_charges: p.branding_charges || null,
+    sample_available: typeof p.sample_available === 'boolean' ? p.sample_available : null,
+    sample_lt_days: p.sample_lt_days ?? null, production_lt_days: p.production_lt_days ?? null, customization_lt_days: p.customization_lt_days ?? null,
   }))
 }
 
