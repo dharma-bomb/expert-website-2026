@@ -669,16 +669,17 @@ const STOCK_OPTS = ['In stock', 'Low stock', 'Out of stock', 'Made to order'];
 // Fixed specification fields (kept in the product's Specs list under these labels)
 const SPEC_FIELDS = [['Material', 'sp-material', 'Cotton, stainless steel…'], ['Size', 'sp-size', 'M, L, XL'], ['Capacity', 'sp-capacity', '750 ml / 25 L'], ['Weight', 'sp-weight', '250 g'],
   ['Dimensions (L×W×H)', 'sp-dim', '30 × 20 × 45 cm'], ['Model number', 'sp-model', ''], ['Country of origin', 'sp-country', 'India'], ['Warranty', 'sp-warranty', '1 year'],
-  ['Certifications', 'sp-cert', 'ISO 9001, BIS…'], ['Package contents', 'sp-pack', '1 piece in a poly bag']];
+  ['Certifications', 'sp-cert', 'ISO 9001, BIS…'], ['Package contents', 'sp-pack', '1 piece in a poly bag'], ['GSM / Thickness', 'sp-gsm', '240 GSM / 2 mm']];
 // Which specification fields each category normally needs (others are hidden until "Show all fields"; filled fields always show)
 const SPEC_BY_CAT = {
-  Apparel: ['sp-material', 'sp-size', 'sp-weight', 'sp-country', 'sp-pack'],
+  Apparel: ['sp-material', 'sp-gsm', 'sp-size', 'sp-weight', 'sp-country', 'sp-pack'],
   Drinkware: ['sp-material', 'sp-capacity', 'sp-weight', 'sp-dim', 'sp-warranty', 'sp-pack'],
   Bags: ['sp-material', 'sp-capacity', 'sp-dim', 'sp-weight', 'sp-warranty', 'sp-pack'],
   'Welcome kits': ['sp-pack', 'sp-dim', 'sp-weight', 'sp-material'],
-  Stationery: ['sp-material', 'sp-size', 'sp-weight', 'sp-pack'],
+  Stationery: ['sp-material', 'sp-gsm', 'sp-size', 'sp-weight', 'sp-pack'],
   Tech: ['sp-model', 'sp-material', 'sp-capacity', 'sp-weight', 'sp-dim', 'sp-warranty', 'sp-cert', 'sp-pack'],
 };
+const MO = { logo: ["2 × 2 cm", "3 × 3 cm", "5 × 5 cm", "7 × 7 cm", "10 × 10 cm", "15 × 15 cm", "20 × 20 cm", "Full wrap"], art: ["Vector AI", "Vector CDR", "Vector PDF", "EPS", "SVG", "High-res PNG", "High-res JPG"], pack: ["Poly bag", "Kraft box", "Gift box", "Corrugated box", "Pouch", "Bubble wrap", "Tube", "Custom box"], defect: ["3 days", "7 days", "15 days", "30 days", "No replacement"], tier: ["A", "B", "C"], band: ["Budget", "Mid", "Premium", "Luxury"], yn: ["Yes", "No"] };
 const SAFE_TAGS = ['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'H3', 'H4', 'A'];
 function cleanHtml(h) {
   const doc = new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html');
@@ -713,6 +714,7 @@ function editProduct(orig) {
   if (!extra.length) extra.push(['', '']);
   const chips = { 'p-feat-in': p.key_features, 'p-tags': p.tags, 'p-colours': p.colours };
   const d = $('#drawer'); d.classList.add('open', 'full'); d.setAttribute('aria-hidden', 'false');
+  const M = (orig && orig.master) || {};
   const f = (id, label, val, attrs = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val == null ? '' : val)}" ${attrs}></div>`;
   const sel = (id, label, opts, val, blank) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${blank ? `<option value="">${blank}</option>` : ''}${opts.map((o) => `<option ${String(o) === String(val ?? '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
   const yn = (id, label, on) => `<label class="chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
@@ -799,6 +801,19 @@ function editProduct(orig) {
       <div class="fields">${f('p-vphone', 'Phone', v.phone, 'maxlength="30"')}${f('p-vemail', 'Email', v.email, 'type="email" maxlength="150"')}</div>
       <div class="fields">${f('p-vcost', 'Cost price (₹ per unit)', v.cost, 'type="number" min="0" step="0.01"')}<div></div></div>
       <div class="field" style="margin:10px 0"><label for="p-vnotes">Notes</label><textarea id="p-vnotes" rows="3" maxlength="2000" placeholder="Lead time from vendor, payment terms, minimum order…">${esc(v.notes || '')}</textarea></div></div>
+   </div></details>
+
+   <details class="pc" data-i="6" ><summary><span class="n">7</span><span>Internal master data 🔒<small>Variant, lead times, customization, packaging, policy — private</small></span></summary><div class="pcb">
+    <div style="background:#fff8f4;border-radius:12px;padding:14px"><h3 style="margin:0 0 6px">Internal data <span class="small muted" style="font-weight:400">· private: never shown on the website</span></h3>
+      <div class="fields">${f('m-variant', 'Variant', M.variant, 'maxlength="80" placeholder="e.g. Navy / L"')}${f('m-backup', 'Backup vendor', M.backup_vendor, 'maxlength="100"')}</div>
+      <div class="fields">${f('m-prod', 'Production lead time (days)', M.prod_lt, 'type="number" min="0"')}${f('m-cust', 'Customization lead time (days)', M.cust_lt, 'type="number" min="0"')}</div>
+      <div class="fields">${f('m-total', 'Total fulfilment SLA (days)', M.total_sla, 'type="number" min="0" placeholder="auto: production + customization"')}${sel('m-logo', 'Max logo size', MO.logo, M.max_logo, 'Select…')}</div>
+      <div class="fields">${sel('m-art', 'Artwork format', MO.art, M.artwork, 'Select…')}${sel('m-pack', 'Standard packaging', MO.pack, M.std_pack, 'Select…')}</div>
+      <div class="fields">${sel('m-bulk', 'Bulk packaging available', MO.yn, M.bulk_pack, 'Select…')}${sel('m-ret', 'Returnable', MO.yn, M.returnable, 'Select…')}</div>
+      <div class="fields">${sel('m-def', 'Defect replacement SLA', MO.defect, M.defect_sla, 'Select…')}${sel('m-samp', 'Sample available', MO.yn, M.sample, 'Select…')}</div>
+      <div class="fields">${f('m-samplt', 'Sample lead time (days)', M.sample_lt, 'type="number" min="0"')}${sel('m-tier', 'Tier (A/B/C)', MO.tier, M.tier, 'Select…')}</div>
+      <div class="fields">${sel('m-band', 'Price band', MO.band, M.price_band, 'Select…')}${f('m-rev', 'Last reviewed', M.reviewed, 'type="date"')}</div>
+      <div class="fields">${f('m-owner', 'Category owner', M.owner, 'maxlength="80"')}<div></div></div></div>
    </div></details>
    </div></div>
 
@@ -890,6 +905,9 @@ function editProduct(orig) {
       mrp: val('p-mrp'), selling_price: val('p-sell'), b2b_price: val('p-b2b'), moq: val('p-moq'), gst_rate: val('p-gst'), hsn: val('p-hsn'),
       stock: val('p-stock'), stock_qty: val('p-sqty'), lead_time: val('p-lead'), bulk_enquiry: $('#p-bulk').checked, customization: $('#p-cust').checked,
       branding_charges: val('p-bchg'), price_tiers: tiers, visible: status === 'Active', tag: orig ? orig.tag : '',
+      master: { variant: val('m-variant'), backup_vendor: val('m-backup'), prod_lt: val('m-prod'), cust_lt: val('m-cust'), total_sla: val('m-total') || (val('m-prod') || val('m-cust') ? String((+val('m-prod') || 0) + (+val('m-cust') || 0)) : ''),
+        max_logo: val('m-logo'), artwork: val('m-art'), std_pack: val('m-pack'), bulk_pack: val('m-bulk'), returnable: val('m-ret'), defect_sla: val('m-def'), sample: val('m-samp'),
+        sample_lt: val('m-samplt'), tier: val('m-tier'), price_band: val('m-band'), reviewed: val('m-rev'), owner: val('m-owner') },
       vendor: { name: $('#p-vname').value, contact: $('#p-vcontact').value, phone: $('#p-vphone').value, email: $('#p-vemail').value, cost: $('#p-vcost').value, notes: $('#p-vnotes').value },
     };
     try {
@@ -903,7 +921,7 @@ function editProduct(orig) {
 
 
 /* ---------------------------------------------------------------- bulk upload (Excel) */
-const IMPORT_MAP = {"sku": "sku", "productname": "name", "category": "category", "subcategory": "subcategory", "brand": "brand", "producttype": "product_type", "status": "status", "shortdescription": "summary", "fulldescription": "description", "keyfeatures": "key_features", "searchtags": "tags", "collections": "collections", "solutions": "solutions", "occasions": "occasions", "colours": "colours", "brandingmethods": "branding_methods", "ecofriendly": "eco", "newarrival": "new_arrival", "bestseller": "best_seller", "material": "sp:Material", "size": "sp:Size", "capacity": "sp:Capacity", "weight": "sp:Weight", "dimensionslwh": "sp:Dimensions (L×W×H)", "modelnumber": "sp:Model number", "countryoforigin": "sp:Country of origin", "warranty": "sp:Warranty", "certifications": "sp:Certifications", "packagecontents": "sp:Package contents", "hsncode": "hsn", "gst": "gst_rate", "moq": "moq", "b2bpriceexclgst": "b2b_price", "slab1fromqty": "s1q", "slab1price": "s1p", "slab1leaddays": "s1d", "slab2fromqty": "s2q", "slab2price": "s2p", "slab2leaddays": "s2d", "slab3fromqty": "s3q", "slab3price": "s3p", "slab3leaddays": "s3d", "leadtime": "lead_time", "bulkenquiry": "bulk_enquiry", "customizationavailable": "customization", "brandingcharges": "branding_charges", "mrp": "mrp", "sellingprice": "selling_price", "stockavailability": "stock", "availablequantity": "stock_qty", "vendorname": "v:name", "vendorcontactperson": "v:contact", "vendorphone": "v:phone", "vendoremail": "v:email", "vendorcostprice": "v:cost", "vendornotes": "v:notes", "collection1": "collections", "collection2": "collections", "solution1": "solutions", "solution2": "solutions", "occasion1": "occasions", "occasion2": "occasions", "brandingmethod1": "branding_methods", "brandingmethod2": "branding_methods", "mrpprivate": "mrp", "sellingpriceprivate": "selling_price", "stockavailabilityprivate": "stock", "availablequantityprivate": "stock_qty", "vendornameprivate": "v:name", "vendorcontactpersonprivate": "v:contact", "vendorphoneprivate": "v:phone", "vendoremailprivate": "v:email", "vendorcostpriceprivate": "v:cost", "vendornotesprivate": "v:notes"};
+const IMPORT_MAP = {"sku": "sku", "productname": "name", "category": "category", "subcategory": "subcategory", "brand": "brand", "producttype": "product_type", "status": "status", "shortdescription": "summary", "fulldescription": "description", "keyfeatures": "key_features", "searchtags": "tags", "collections": "collections", "solutions": "solutions", "occasions": "occasions", "colours": "colours", "brandingmethods": "branding_methods", "ecofriendly": "eco", "newarrival": "new_arrival", "bestseller": "best_seller", "material": "sp:Material", "size": "sp:Size", "capacity": "sp:Capacity", "weight": "sp:Weight", "dimensionslwh": "sp:Dimensions (L×W×H)", "modelnumber": "sp:Model number", "countryoforigin": "sp:Country of origin", "warranty": "sp:Warranty", "certifications": "sp:Certifications", "packagecontents": "sp:Package contents", "hsncode": "hsn", "gst": "gst_rate", "moq": "moq", "b2bpriceexclgst": "b2b_price", "slab1fromqty": "s1q", "slab1price": "s1p", "slab1leaddays": "s1d", "slab2fromqty": "s2q", "slab2price": "s2p", "slab2leaddays": "s2d", "slab3fromqty": "s3q", "slab3price": "s3p", "slab3leaddays": "s3d", "leadtime": "lead_time", "bulkenquiry": "bulk_enquiry", "customizationavailable": "customization", "brandingcharges": "branding_charges", "mrp": "mrp", "sellingprice": "selling_price", "stockavailability": "stock", "availablequantity": "stock_qty", "vendorname": "v:name", "vendorcontactperson": "v:contact", "vendorphone": "v:phone", "vendoremail": "v:email", "vendorcostprice": "v:cost", "vendornotes": "v:notes", "collection1": "collections", "collection2": "collections", "solution1": "solutions", "solution2": "solutions", "occasion1": "occasions", "occasion2": "occasions", "brandingmethod1": "branding_methods", "brandingmethod2": "branding_methods", "mrpprivate": "mrp", "sellingpriceprivate": "selling_price", "stockavailabilityprivate": "stock", "availablequantityprivate": "stock_qty", "vendornameprivate": "v:name", "vendorcontactpersonprivate": "v:contact", "vendorphoneprivate": "v:phone", "vendoremailprivate": "v:email", "vendorcostpriceprivate": "v:cost", "vendornotesprivate": "v:notes", "skucode": "sku", "variant": "master:variant", "gsmthickness": "sp:GSM / Thickness", "primaryvendor": "vendor_primary", "backupvendor": "master:backup_vendor", "basecost": "v:cost", "price100": "p100", "price250": "p250", "price500": "p500", "price1000": "p1000", "productionltdays": "master:prod_lt", "customizationltdays": "master:cust_lt", "totalfulfillmentsla": "master:total_sla", "logomethod1": "branding_methods", "logomethod2": "branding_methods", "maxlogosize": "master:max_logo", "artworkformat": "master:artwork", "standardpackaging": "master:std_pack", "bulkpackagingyn": "master:bulk_pack", "returnableyn": "master:returnable", "defectreplacementsla": "master:defect_sla", "sampleavailableyn": "master:sample", "sampleltdays": "master:sample_lt", "tierabc": "master:tier", "priceband": "master:price_band", "activeyn": "active", "lastrevieweddate": "master:reviewed", "categoryowner": "master:owner"};
 const normH = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const SPEC_LABELS = SPEC_FIELDS.map((x) => x[0]);
 function loadXlsx() {
@@ -919,7 +937,7 @@ function colSlug(name, warn) {
   if (!hit) warn.push('Unknown collection/solution "' + name + '"'); return hit ? hit[0] : null;
 }
 /** One spreadsheet row → { product, issues, warnings, isNew }. Empty cells keep what the product already has. */
-function rowToImport(r, existing) {
+function rowToImport(r, existing, vendors) {
   const issues = [], warn = [], g = (k) => String(r[k] == null ? '' : r[k]).trim();
   const p = existing ? JSON.parse(JSON.stringify(existing)) : { sku: '', slug: '', name: '', category: '', collections: [], occasions: [], colours: [], branding_methods: [], specs: {}, key_features: [], tags: [], price_tiers: [], vendor: {}, status: 'Draft', description_html: '', image: '', tag: '' };
   p.originalSku = existing ? existing.sku : '';
@@ -934,6 +952,18 @@ function rowToImport(r, existing) {
   if (g('status')) { const hit = ['Active', 'Draft', 'Inactive'].find((o) => o.toLowerCase() === g('status').toLowerCase()); if (hit) p.status = hit; else issues.push('Status must be Active, Draft or Inactive') }
   SPEC_LABELS.forEach((l) => { const v = g('sp:' + l); if (v) p.specs[l] = v });
   p.vendor = Object.assign({ name: '', contact: '', phone: '', email: '', cost: '', notes: '' }, p.vendor);
+  p.master = Object.assign({}, p.master);
+  Object.keys(r).filter((k) => k.indexOf('master:') === 0).forEach((k) => { if (g(k)) p.master[k.slice(7)] = g(k) });
+  if (!g('master:total_sla') && (g('master:prod_lt') || g('master:cust_lt'))) p.master.total_sla = String((+g('master:prod_lt') || 0) + (+g('master:cust_lt') || 0));
+  if (g('vendor_primary')) {
+    p.vendor.name = g('vendor_primary');
+    const v = (vendors || {})[g('vendor_primary').toLowerCase()];
+    if (v) { if (v.contact) p.vendor.contact = v.contact; if (v.phone) p.vendor.phone = v.phone; if (v.email) p.vendor.email = v.email; if (v.notes) p.vendor.notes = v.notes }
+    else if (vendors && Object.keys(vendors).length) warn.push('Vendor "' + g('vendor_primary') + '" is not on the Vendors sheet');
+  }
+  if (!g('lead_time') && !p.lead_time && p.master.total_sla) p.lead_time = p.master.total_sla + ' working days';
+  if (g('active') && !g('status')) p.status = yesV(g('active')) ? 'Active' : 'Inactive';
+  if (g('branding_methods') && g('customization') === '') p.customization = splitList(g('branding_methods')).some((x) => !/^no branding$/i.test(x));
   ['name', 'contact', 'phone', 'email', 'cost', 'notes'].forEach((k) => { if (g('v:' + k)) p.vendor[k] = g('v:' + k) });
   // collections and solutions
   const keep = (list) => (p.collections || []).filter((c) => list.some((x) => x[0] === c));
@@ -943,9 +973,17 @@ function rowToImport(r, existing) {
     const sols = g('solutions') ? splitList(g('solutions')).map((x) => colSlug(x, warn)).filter(Boolean) : keep(SOLUTIONS);
     p.collections = [...new Set([...cols, ...sols, ...other])];
   }
+  // Price_100 / 250 / 500 / 1000 columns (boss's master sheet) become the price slabs
+  const qtys = [[100, 'p100'], [250, 'p250'], [500, 'p500'], [1000, 'p1000']].filter(([, k]) => g(k) !== '');
+  if (qtys.length) {
+    const days = numV(p.master.total_sla || '');
+    const t3 = qtys.map(([q, k]) => ({ min_qty: q, unit_price_inr: numV(g(k)), lead_time_days: typeof days === 'number' && !isNaN(days) ? days : '', max_qty: null }));
+    if (t3.some((t) => isNaN(t.unit_price_inr))) issues.push('Prices must be numbers');
+    else { t3.forEach((t, i) => { if (t3[i + 1]) t.max_qty = t3[i + 1].min_qty - 1 }); p.price_tiers = t3 }
+  }
   // price slabs: each runs until the next one starts
   const tiers = [1, 2, 3].map((i) => ({ q: g('s' + i + 'q'), p: g('s' + i + 'p'), d: g('s' + i + 'd') })).filter((t) => t.q !== '');
-  if (tiers.length) {
+  if (tiers.length && !qtys.length) {
     const t2 = tiers.map((t) => ({ min_qty: numV(t.q), unit_price_inr: numV(t.p), lead_time_days: numV(t.d), max_qty: null })).sort((a, b) => a.min_qty - b.min_qty);
     if (t2.some((t) => [t.min_qty, t.unit_price_inr, t.lead_time_days].some((n) => typeof n === 'number' && isNaN(n)))) issues.push('Price slabs must be numbers');
     else { t2.forEach((t, i) => { if (t2[i + 1]) t.max_qty = t2[i + 1].min_qty - 1 }); p.price_tiers = t2 }
@@ -958,16 +996,21 @@ function rowToImport(r, existing) {
 }
 async function parseSheet(file) {
   await loadXlsx();
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const ws = wb.Sheets['Products'] || wb.Sheets[wb.SheetNames.find((n) => !/read me|lists|example/i.test(n))] || wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
-  const hi = rows.slice(0, 6).findIndex((r) => r.some((c) => normH(c) === 'sku'));
-  if (hi < 0) throw new Error('Could not find the "SKU*" column. Please use the Expert product upload template and keep its header row.');
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const ws = wb.Sheets['MASTER_SKU_DATABASE'] || wb.Sheets['Products'] || wb.Sheets[wb.SheetNames.find((n) => !/read me|lists|example|vendors/i.test(n))] || wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
+  const vendors = {};
+  if (wb.Sheets['Vendors']) XLSX.utils.sheet_to_json(wb.Sheets['Vendors'], { header: 1, defval: '', raw: false }).slice(1).forEach((v) => {
+    const n = String(v[0] || '').trim(); if (n) vendors[n.toLowerCase()] = { contact: String(v[1] || '').trim(), phone: String(v[2] || '').trim(), email: String(v[3] || '').trim(), notes: String(v[4] || '').trim() };
+  });
+  const hi = rows.slice(0, 6).findIndex((r) => r.some((c) => ['sku', 'skucode'].includes(normH(c))));
+  if (hi < 0) throw new Error('Could not find the "SKU_Code*" column. Please use the Expert product upload template and keep its header row.');
   const keys = rows[hi].map((h) => IMPORT_MAP[normH(h)] || '');
   // two columns for the same field (e.g. "Collection 1" and "Collection 2") are joined with a comma
   const pick = (r) => { const o = {}; keys.forEach((k, c) => { if (!k) return; const v = String(r[c] == null ? '' : r[c]).trim(); if (v) o[k] = o[k] ? o[k] + ', ' + v : v }); return o };
-  return rows.slice(hi + 1).map((r, i) => ({ n: hi + i + 2, r: pick(r) }))
+  const list = rows.slice(hi + 1).map((r, i) => ({ n: hi + i + 2, r: pick(r) }))
     .filter((x) => Object.values(x.r).some((v) => String(v == null ? '' : v).trim()));
+  return { list, vendors };
 }
 function bulkUpload() {
   modal(`<h2>Bulk upload products</h2>
@@ -981,12 +1024,12 @@ function bulkUpload() {
     const box = $('#bprev'); box.innerHTML = '<div class="loading">Reading file…</div>';
     try {
       if (!S.products) S.products = await api('api_products');
-      const raw = await parseSheet(f);
-      if (!raw.length) throw new Error('No products found. Fill the "Products" sheet starting from the row under the header.');
+      const parsed = await parseSheet(f), raw = parsed.list;
+      if (!raw.length) throw new Error('No products found. Fill the MASTER_SKU_DATABASE sheet starting from the row under the header.');
       const seen = {};
       const items = raw.map((x) => {
         const sku = String(x.r.sku || '').trim().toUpperCase().replace(/\s+/g, '-');
-        const it = rowToImport(x.r, S.products.find((p) => p.sku.toUpperCase() === sku)); it.n = x.n;
+        const it = rowToImport(x.r, S.products.find((p) => p.sku.toUpperCase() === sku), parsed.vendors); it.n = x.n;
         if (sku && seen[sku]) it.issues.push('SKU ' + sku + ' is repeated in row ' + seen[sku]); else if (sku) seen[sku] = x.n;
         return it;
       });

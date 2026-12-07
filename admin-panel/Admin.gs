@@ -506,7 +506,13 @@ const CAT_HEAD = ['SKU', 'Slug', 'Name', 'Category', 'Collections', 'Tag', 'Summ
   'Brand', 'Product type', 'Subcategory', 'Full description (HTML)', 'Key features', 'Search tags', 'Status', 'New arrival', 'Best seller',
   'Technical specifications (HTML)',                                                  // read by the website (the website script picks columns by NAME)
   'MRP (₹)', 'Selling price (₹)', 'B2B price (₹)', 'Discount %', 'Stock availability', 'Available quantity',   // private: MRP, selling price, discount, stock never go to the website
-  'Lead time', 'Bulk order enquiry', 'Customization available', 'Branding charges'];
+  'Lead time', 'Bulk order enquiry', 'Customization available', 'Branding charges',
+  // internal master data (private: never sent to the website)
+  'Variant', 'Backup vendor', 'Production LT (days)', 'Customization LT (days)', 'Total fulfilment SLA (days)', 'Max logo size', 'Artwork format',
+  'Standard packaging', 'Bulk packaging', 'Returnable', 'Defect replacement SLA', 'Sample available', 'Sample LT (days)', 'Tier (A/B/C)', 'Price band',
+  'Last reviewed', 'Category owner'];
+const MASTER_KEYS = ['variant', 'backup_vendor', 'prod_lt', 'cust_lt', 'total_sla', 'max_logo', 'artwork', 'std_pack', 'bulk_pack', 'returnable', 'defect_sla', 'sample', 'sample_lt', 'tier', 'price_band', 'reviewed', 'owner'];
+const MASTER_FROM = 49;   // 0-based index of 'Variant'
 const VENDOR_FROM = 23;   // 0-based index of the first vendor column; the website script stops before it
 
 function catalogSheet_() {
@@ -578,6 +584,7 @@ function rowToProduct_(r) {
     b2b_price: r[41] === '' || r[41] == null ? '' : String(r[41]), discount: r[42] === '' || r[42] == null ? '' : String(r[42]),
     stock: String(r[43] || ''), stock_qty: r[44] === '' || r[44] == null ? '' : String(r[44]),
     lead_time: String(r[45] || ''), bulk_enquiry: yes_(r[46]), customization: yes_(r[47]), branding_charges: String(r[48] || ''),
+    master: (function () { const o = {}; MASTER_KEYS.forEach(function (k, i) { const v = r[MASTER_FROM + i]; o[k] = v == null ? '' : (v instanceof Date ? iso_(v).slice(0, 10) : String(v)); }); return o; })(),
   };
 }
 function api_products() {
@@ -629,7 +636,10 @@ function api_saveProduct(p) {
     mrp == null ? '' : mrp, sell == null ? '' : sell, b2b == null ? '' : b2b, disc,
     clean_(p.stock, 30), num_(p.stock_qty) == null ? '' : num_(p.stock_qty),
     clean_(p.lead_time, 60), p.bulk_enquiry ? 'Yes' : 'No', p.customization ? 'Yes' : 'No', clean_(p.branding_charges, 100));
+  const mx = p.master || {};
+  MASTER_KEYS.forEach(function (k) { row.push(clean_(mx[k], 100)); });
   const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
+  sh.getRange(target, MASTER_FROM + 1, 1, MASTER_KEYS.length).setNumberFormat('@');
   sh.getRange(target, 1, 1, 15).setNumberFormat('@');   // keep SKU, HSN etc. as typed
   sh.getRange(target, 26).setNumberFormat('@');         // vendor phone
   sh.getRange(target, 1, 1, row.length).setValues([row]);
