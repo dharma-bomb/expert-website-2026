@@ -5,6 +5,7 @@ import { Opening } from './sections/Opening'
 import { About } from './sections/About'
 import { FeaturedProducts } from './sections/FeaturedProducts'
 import { Products } from './sections/Products'
+import { GiftRange } from './sections/GiftRange'
 import { Solutions } from './sections/Solutions'
 import { HowWeWork } from './sections/HowWeWork'
 import { Customization } from './sections/Customization'
@@ -43,6 +44,7 @@ export default function App() {
           <About />
           <Products />
           <Solutions />
+          <GiftRange />
           <HowWeWork />
           <Customization />
           <Industries />
