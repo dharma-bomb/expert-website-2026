@@ -932,9 +932,9 @@ async function renderByb() {
   $('#view').innerHTML = `
     <h1>BYB – Build Your Box</h1>
     <p class="muted" style="margin-top:-8px">The boxes and cards visitors can pick on the website's <b>Build Your Box</b> page. Products come from the Products page. Prices are ₹ per unit, <b>excluding GST</b>; leave a price empty to show "on request". Changes show in about a minute.</p>
-    <div class="tabs" id="bybtabs"><button data-t="Box" class="${tab === 'Box' ? 'on' : ''}">Boxes (${S.byb.filter((x) => x.type === 'Box').length})</button><button data-t="Card" class="${tab === 'Card' ? 'on' : ''}">Cards (${S.byb.filter((x) => x.type === 'Card').length})</button></div>
-    <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><button class="btn" id="badd">+ Add ${tab.toLowerCase()}</button></div>
-    ${list.length ? `<table><thead><tr><th></th><th>Name</th><th>Price</th><th class="hide-m">MOQ</th><th class="hide-m">Lead time</th><th>Status</th></tr></thead><tbody>
+    <div class="tabs" id="bybtabs"><button data-t="Box" class="${tab === 'Box' ? 'on' : ''}">Boxes (${S.byb.filter((x) => x.type === 'Box').length})</button><button data-t="Card" class="${tab === 'Card' ? 'on' : ''}">Cards (${S.byb.filter((x) => x.type === 'Card').length})</button><button data-t="Product" class="${tab === 'Product' ? 'on' : ''}">Products (${S.byb.filter((x) => x.type === 'Product').length || 'all'})</button></div>
+    ${tab === 'Product' ? '<div id="bprods"></div>' : `<div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><button class="btn" id="badd">+ Add ${tab.toLowerCase()}</button></div>`}
+    ${tab === 'Product' ? '' : list.length ? `<table><thead><tr><th></th><th>Name</th><th>Price</th><th class="hide-m">MOQ</th><th class="hide-m">Lead time</th><th>Status</th></tr></thead><tbody>
       ${list.map((x) => `<tr data-id="${esc(x.id)}" style="cursor:pointer" class="${x.active ? '' : 'off'}">
         <td>${x.image ? `<img class="pthumb" src="${esc(imgSrc(x.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
         <td><b>${esc(x.name)}</b><div class="small muted">${esc([x.size, x.material].filter(Boolean).join(' · '))}</div></td>
@@ -943,8 +943,27 @@ async function renderByb() {
         <td>${x.active ? '<span class="pill Won">Active</span>' : '<span class="pill">Hidden</span>'}</td></tr>`).join('')}</tbody></table>`
       : `<div class="empty">No ${tab.toLowerCase()}s yet. Click <b>+ Add ${tab.toLowerCase()}</b>.<br><span class="small">Until you add some, the website shows sample ${tab.toLowerCase()}s without photos.</span></div>`}`;
   $('#bybtabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.bybTab = b.dataset.t; renderByb() } };
+  if (tab === 'Product') return bybProducts();
   $('#badd').onclick = () => editByb(null, tab);
   $('#view').querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => editByb(S.byb.find((x) => x.id === tr.dataset.id)));
+}
+async function bybProducts() {
+  const box = $('#bprods');
+  if (!S.products) { box.innerHTML = '<div class="loading">Loading products…</div>'; try { S.products = await api('api_products') } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return } }
+  const on = new Set(S.byb.filter((x) => x.type === 'Product').map((x) => String(x.id).toUpperCase()));
+  const q = (S.bq || '').toLowerCase();
+  box.innerHTML = `<p class="muted">Tick the products visitors can add to their box. <b>If none are ticked, all products are shown.</b></p>
+    <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><input type="search" id="bq" placeholder="Search products…" value="${esc(S.bq || '')}" style="min-width:260px"><button class="btn" id="bsave">Save selection</button><span class="muted small" id="bcount"></span></div>
+    <table><tbody>${S.products.filter((p) => !q || (p.name + ' ' + p.sku + ' ' + (p.category || '')).toLowerCase().includes(q)).map((p) => `<tr><td style="width:40px"><input type="checkbox" data-sku="${esc(p.sku)}" ${on.has(p.sku.toUpperCase()) ? 'checked' : ''}></td>
+      <td style="width:60px">${p.image ? `<img class="pthumb" src="${esc(imgSrc(p.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
+      <td><b>${esc(p.name)}</b><div class="small muted">${esc(p.sku)} · ${esc(p.category || '')}</div></td><td>${esc(priceOf(p))}</td></tr>`).join('')}</tbody></table>`;
+  const count = () => { $('#bcount').textContent = on.size + ' selected' };
+  count();
+  box.querySelectorAll('input[data-sku]').forEach((c) => c.onchange = () => { const k = c.dataset.sku.toUpperCase(); c.checked ? on.add(k) : on.delete(k); count() });
+  $('#bq').oninput = (e) => { S.bq = e.target.value; const pos = e.target.selectionStart; S.byb = S.byb.filter((x) => x.type !== 'Product').concat([...on].map((id) => ({ id, type: 'Product' }))); bybProducts().then(() => { const el = $('#bq'); el.focus(); el.setSelectionRange(pos, pos) }) };
+  $('#bsave').onclick = async () => {
+    try { const r = await api('api_setBybProducts', [...on]); S.byb = S.byb.filter((x) => x.type !== 'Product').concat(r.map((id) => ({ id, type: 'Product' }))); toast('Saved — the website updates in about a minute'); renderByb() } catch (e) { fail(e) }
+  };
 }
 function editByb(x, type) {
   const o = x || { type, name: '', description: '', image: '', price: '', moq: '', lead_time: '', size: '', material: '', fits: '', colour: '', text_color: '#222222', text_pos: 'Middle', text_style: 'Serif', active: true, sort: '' };
@@ -955,16 +974,13 @@ function editByb(x, type) {
     <div class="img" style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img id="b-prev" src="${esc(imgSrc(o.image))}" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:12px;background:#eee;${o.image ? '' : 'visibility:hidden'}">
       <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload ${card ? 'card' : 'box'} photo<input type="file" accept="image/*" id="b-file" hidden></label>
       <div class="field" style="margin-top:8px"><input id="b-img" value="${esc(o.image)}" placeholder="or paste an image link"></div>
-      ${card ? '<div class="small muted" style="margin-top:4px">Use a flat, front-on photo of the blank card: the website writes the customer\'s message on it.</div>' : ''}</div></div>
+      </div></div>
     ${f('b-name', 'Name *', o.name, 'maxlength="100" required')}
     <div class="field" style="margin:10px 0"><label for="b-desc">Description</label><textarea id="b-desc" rows="2" maxlength="500">${esc(o.description)}</textarea></div>
     <div class="fields">${f('b-price', '₹ per unit (excl. GST)', o.price, 'type="number" min="0" step="0.01" placeholder="on request"')}${f('b-moq', 'MOQ', o.moq, 'type="number" min="1" placeholder="on request"')}</div>
     <div class="fields">${f('b-lead', 'Lead time (working days)', o.lead_time, 'type="number" min="0" placeholder="on request"')}${f('b-sort', 'Order on page (1 = first)', o.sort, 'type="number" min="1"')}</div>
     <div class="fields">${f('b-size', 'Size', o.size, 'placeholder="' + (card ? '5 × 7 in' : '30 × 25 × 10 cm') + '"')}${f('b-mat', 'Material', o.material, 'placeholder="' + (card ? '300 GSM art card' : 'Rigid board, matte lamination') + '"')}</div>
     <div class="fields">${f('b-fits', card ? 'Finish / print' : 'Fits (items)', o.fits, 'placeholder="' + (card ? 'Matte, gold foil edge' : '4 to 8 items') + '"')}${f('b-col', 'Colour', o.colour)}</div>
-    ${card ? `<div class="sec"><h3>Message on the card</h3><div class="fields">
-      <div class="field"><label for="b-tc">Text colour</label><input id="b-tc" type="color" value="${esc(o.text_color || '#222222')}"></div>
-      ${sel('b-tp', 'Text position', ['Top', 'Middle', 'Bottom'], o.text_pos)}${sel('b-ts', 'Text style', ['Serif', 'Sans', 'Script'], o.text_style)}</div></div>` : ''}
     <label class="chk" style="margin:12px 0"><input type="checkbox" id="b-act" ${o.active ? 'checked' : ''}> Show on the website</label>
     <button class="btn">Save</button> <button type="button" class="btn ghost" data-close>Cancel</button>
     ${x && isAdmin() ? ' <button type="button" class="btn ghost" id="b-del" style="float:right;color:#b42318">Delete</button>' : ''}</form>`);
@@ -984,7 +1000,7 @@ function editByb(x, type) {
     const v = (id) => ($('#' + id) ? $('#' + id).value : '');
     const data = { originalId: x ? x.id : '', id: x ? x.id : '', type: o.type, name: v('b-name'), description: v('b-desc'), image: v('b-img'), price: v('b-price'), moq: v('b-moq'),
       lead_time: v('b-lead'), sort: v('b-sort'), size: v('b-size'), material: v('b-mat'), fits: v('b-fits'), colour: v('b-col'),
-      text_color: card ? v('b-tc') : '', text_pos: card ? v('b-tp') : '', text_style: card ? v('b-ts') : '', active: $('#b-act').checked };
+      active: $('#b-act').checked };
     try {
       const saved = await api('api_saveByb', data);
       const i = S.byb.findIndex((y) => y.id === data.originalId);

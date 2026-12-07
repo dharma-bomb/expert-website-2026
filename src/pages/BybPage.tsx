@@ -8,8 +8,6 @@ import { img } from '../content/content'
 import { bybBranding, bybCopy, bybSteps, defaultBoxes, defaultCards, loadByb, type BybItem } from '../content/byb'
 
 
-const FONT: Record<string, string> = { Serif: 'Georgia, "Times New Roman", serif', Sans: 'Inter, system-ui, sans-serif', Script: '"Brush Script MT", "Segoe Script", cursive' }
-const POS: Record<string, string> = { Top: 'items-start pt-[14%]', Middle: 'items-center', Bottom: 'items-end pb-[14%]' }
 
 function Specs({ it }: { it: BybItem }) {
   const rows = [['Size', it.size], ['Material', it.material], ['Colour', it.colour], [it.type === 'Box' ? 'Fits' : 'Finish', it.fits],
@@ -24,60 +22,20 @@ function Thumb({ it }: { it: BybItem }) {
     : <div className="grid aspect-[4/3] place-items-center rounded-xl bg-white text-xs text-graphite">Photo coming soon</div>
 }
 
-/** The card with the visitor's message written on it. */
-function CardMockup({ card, message }: { card: BybItem; message: string }) {
-  return (
-    <div className="relative mx-auto aspect-[5/7] w-full max-w-[300px] overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10" style={{ background: card.image ? '#fff' : 'linear-gradient(135deg,#fffdf7,#f1eadb)' }} data-testid="card-mockup">
-      {card.image && <img src={img(card.image)} alt="" className="absolute inset-0 size-full object-cover" />}
-      <div className={`absolute inset-0 flex justify-center px-[12%] ${POS[card.text_pos] || POS.Middle}`}>
-        <p className="whitespace-pre-line break-words text-center text-[clamp(14px,2.2vw,20px)] leading-snug" style={{ color: card.text_color || '#2a2a2a', fontFamily: FONT[card.text_style] || FONT.Serif }}>
-          {message || 'Your message will appear here'}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/** Draws the card with the message on a canvas and downloads it as a PNG. */
-async function downloadMockup(card: BybItem, message: string) {
-  const W = 1000, H = 1400, c = document.createElement('canvas'); c.width = W; c.height = H
-  const g = c.getContext('2d')!
-  const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#fffdf7'); grad.addColorStop(1, '#f1eadb'); g.fillStyle = grad; g.fillRect(0, 0, W, H)
-  if (card.image) {
-    try {
-      const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = img(card.image) })
-      const k = Math.max(W / im.width, H / im.height); g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k)
-    } catch { /* keep the paper background */ }
-  }
-  g.fillStyle = card.text_color || '#2a2a2a'; g.textAlign = 'center'; g.textBaseline = 'middle'
-  const size = 64; g.font = `${size}px ${FONT[card.text_style] || FONT.Serif}`
-  const lines: string[] = []
-  for (const para of (message || '').split('\n')) {
-    let cur = ''
-    for (const w of para.split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > W * 0.76 && cur) { lines.push(cur); cur = w } else cur = t }
-    lines.push(cur)
-  }
-  const lh = size * 1.35, total = lines.length * lh
-  const y0 = card.text_pos === 'Top' ? H * 0.16 : card.text_pos === 'Bottom' ? H * 0.84 - total : (H - total) / 2
-  lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh + lh / 2))
-  const a = document.createElement('a'); a.download = 'my-card-mockup.png'
-  try { a.href = c.toDataURL('image/png') } catch { return false }
-  a.click(); return true
-}
-
 export function BybPage() {
   const [step, setStep] = useState(0)
   const [boxList, setBoxList] = useState<BybItem[]>(defaultBoxes)
   const [cardList, setCardList] = useState<BybItem[]>(defaultCards)
   const [box, setBox] = useState(defaultBoxes[0].id)
-  const [dlFail, setDlFail] = useState(false)
+  const [allowed, setAllowed] = useState<string[] | null>(null)
   const loaded = useRef(false)
   useEffect(() => {
     if (loaded.current) return
     loaded.current = true
     loadByb().then((all) => {
       if (!all) return
-      const b = all.filter((x) => x.type === 'Box'), c = all.filter((x) => x.type === 'Card')
+      const b = all.filter((x) => x.type === 'Box'), c = all.filter((x) => x.type === 'Card'), pr = all.filter((x) => x.type === 'Product').map((x) => x.id.toUpperCase())
+      if (pr.length) setAllowed(pr)
       if (b.length) { setBoxList(b); setBox(b[0].id) }
       if (c.length) { setCardList(c) }
     })
@@ -91,7 +49,7 @@ export function BybPage() {
   const [boxes, setBoxes] = useState(50)
   const [notes, setNotes] = useState('')
 
-  const list = useMemo(() => products.filter((p) => (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q.toLowerCase()))).slice(0, 60), [cat, q])
+  const list = useMemo(() => products.filter((p) => (!allowed || allowed.includes(p.sku.toUpperCase())) && (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q.toLowerCase()))).slice(0, 60), [cat, q])
   const chosen = products.filter((p) => picked[p.sku])
   const perBox = chosen.reduce((s, p) => s + picked[p.sku] * (lowestPrice(p) ?? 0), 0)
   const unpriced = chosen.some((p) => lowestPrice(p) == null)
@@ -181,7 +139,7 @@ export function BybPage() {
             )}
 
             {step === 2 && (
-              <div className="grid gap-8 md:grid-cols-[1fr_300px]">
+              <div>
                 <div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <button type="button" onClick={() => setCard('none')} aria-pressed={card === 'none'}
@@ -205,14 +163,6 @@ export function BybPage() {
                     </label>
                   )}
                 </div>
-                {cardItem && (
-                  <div>
-                    <p className="mb-3 text-sm font-medium">Card mock-up</p>
-                    <CardMockup card={cardItem} message={message} />
-                    <button type="button" onClick={async () => setDlFail(!(await downloadMockup(cardItem, message)))} className="mt-4 w-full rounded-full border border-ink py-2 text-sm font-semibold hover:bg-ink hover:text-white">Download mock-up image</button>
-                    {dlFail && <p className="mt-2 text-xs text-graphite">Could not create the image here. Take a screenshot instead; our team also sends a proof.</p>}
-                  </div>
-                )}
               </div>
             )}
 

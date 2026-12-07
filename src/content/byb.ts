@@ -1,5 +1,5 @@
 export type BybItem = {
-  id: string; type: 'Box' | 'Card'; name: string; description: string; image: string
+  id: string; type: 'Box' | 'Card' | 'Product'; name: string; description: string; image: string
   price: number | null; moq: number | null; lead_time: number | null
   size: string; material: string; fits: string; colour: string
   text_color: string; text_pos: string; text_style: string; sort: number | null

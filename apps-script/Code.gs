@@ -199,7 +199,7 @@ function byb_() {
       for (var i = 1; i < vals.length; i++) {
         const r = vals[i];
         if (!g(r, 'id') || !g(r, 'name') || g(r, 'active').toLowerCase() === 'no') continue;
-        items.push({ id: g(r, 'id'), type: g(r, 'type') === 'Card' ? 'Card' : 'Box', name: g(r, 'name'), description: g(r, 'description'), image: g(r, 'image'),
+        items.push({ id: g(r, 'id'), type: g(r, 'type') === 'Card' ? 'Card' : (g(r, 'type') === 'Product' ? 'Product' : 'Box'), name: g(r, 'name'), description: g(r, 'description'), image: g(r, 'image'),
           price: num_(g(r, 'priceperunitexclgst')), moq: num_(g(r, 'moq')), lead_time: num_(g(r, 'leadtimedays')), size: g(r, 'size'), material: g(r, 'material'),
           fits: g(r, 'fitsfinish'), colour: g(r, 'colour'), text_color: g(r, 'textcolour'), text_pos: g(r, 'textposition') || 'Middle', text_style: g(r, 'textstyle') || 'Serif',
           sort: num_(g(r, 'sort')) });

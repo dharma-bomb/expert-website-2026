@@ -146,6 +146,7 @@ const API = {
   byb: function () { return api_byb(); },
   saveByb: function (x) { return api_saveByb(x); },
   deleteByb: function (id) { return api_deleteByb(id); },
+  setBybProducts: function (skus) { return api_setBybProducts(skus); },
   team: function () { return api_team(); },
   saveTeam: function (rows) { return api_saveTeam(rows); },
   mailSettings: function () { return api_mailSettings(); },
@@ -716,6 +717,28 @@ function api_saveByb(x) {
   sh.getRange(target, 1, 1, 3).setNumberFormat('@');
   sh.getRange(target, 1, 1, row.length).setValues([row]);
   return rowToByb_(row);
+}
+/** Products offered in the BYB builder. An empty list means "all products". */
+function api_setBybProducts(skus) {
+  const m = require_();
+  const want = {}; (skus || []).forEach(function (s) { want[String(s).toUpperCase()] = true; });
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sh = bybSheet_();
+    const n = sh.getLastRow() - 1;
+    if (n > 0) {
+      const types = sh.getRange(2, 2, n, 1).getValues();
+      for (var i = n - 1; i >= 0; i--) if (String(types[i][0]) === 'Product') sh.deleteRow(i + 2);
+    }
+    const prods = api_products().filter(function (p) { return want[String(p.sku).toUpperCase()]; });
+    prods.forEach(function (p, i) {
+      const row = [p.sku, 'Product', p.name, '', '', '', '', '', '', '', '', '', '', '', '', 'Yes', i + 1, m.name, new Date()];
+      const at = sh.getLastRow() + 1;
+      sh.getRange(at, 1, 1, 3).setNumberFormat('@');
+      sh.getRange(at, 1, 1, row.length).setValues([row]);
+    });
+    return prods.map(function (p) { return p.sku; });
+  } finally { lock.releaseLock(); }
 }
 function api_deleteByb(id) {
   require_('Admin');
