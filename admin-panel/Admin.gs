@@ -10,6 +10,7 @@
  *          request still needs a valid login.)
  * FIRST LOGIN: run  setupAdmin  once — the log shows your email and a temporary password.
  * ROLES:  Admin    = everything: dashboard, leads, assigning salespeople, products, website, team.
+ *         Sales Manager = copied (CC) on every lead assignment email.
  *         Sales Person = gets leads assigned to them by email (no lead data in the panel yet; products only if they log in).
  *         Employee = Products only (add / edit products, specs, photos and vendor details). No lead data.
  * PRODUCTS: the Products page keeps the "Catalogue" tab (one row per product).
@@ -89,8 +90,8 @@ function readTeamRaw_() {
     };
   }).filter(function (t) { return t.email; });
 }
-const ROLES = ['Admin', 'Sales Person', 'Employee'];
-function roleOf_(v) { v = String(v || '').trim().toLowerCase(); return v === 'admin' ? 'Admin' : /^sales ?person$/.test(v) ? 'Sales Person' : 'Employee'; }
+const ROLES = ['Admin', 'Sales Manager', 'Sales Person', 'Employee'];
+function roleOf_(v) { v = String(v || '').trim().toLowerCase(); return v === 'admin' ? 'Admin' : /^sales ?manager$/.test(v) ? 'Sales Manager' : /^sales ?person$/.test(v) ? 'Sales Person' : 'Employee'; }
 function readTeam_() {
   return readTeamRaw_().map(function (t) { return { email: t.email, name: t.name, role: t.role, active: t.active, hasPassword: !!t.hash }; });
 }
@@ -176,12 +177,12 @@ function doPost(e) {
 function doGet() { return json_({ ok: true, service: 'expert-admin', panel: ADMIN_URL }); }
 
 /* =========================================================== assignment email CCs */
-/* Set on the Team page: 3 permanent CC addresses + the sales manager. Stored in Script properties. */
+/* Copied on every assignment: the 3 permanent CCs set on the Team page + everyone whose Role is Sales Manager. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function mailSettings_() {
   const p = PropertiesService.getScriptProperties();
   let cc = []; try { cc = JSON.parse(p.getProperty('CC_LIST') || '[]'); } catch (e) { cc = []; }
-  return { cc: [cc[0] || '', cc[1] || '', cc[2] || ''], manager: p.getProperty('SALES_MANAGER') || '' };
+  return { cc: [cc[0] || '', cc[1] || '', cc[2] || ''] };
 }
 function api_mailSettings() { require_('Admin'); return mailSettings_(); }
 function api_saveMailSettings(v) {
@@ -189,12 +190,13 @@ function api_saveMailSettings(v) {
   const one = function (x) { x = String(x || '').trim().toLowerCase(); if (x && !EMAIL_RE.test(x)) throw new Error('"' + x + '" is not a valid email address.'); return x; };
   const cc = [0, 1, 2].map(function (i) { return one((v.cc || [])[i]); });
   const p = PropertiesService.getScriptProperties();
-  p.setProperty('CC_LIST', JSON.stringify(cc)); p.setProperty('SALES_MANAGER', one(v.manager));
+  p.setProperty('CC_LIST', JSON.stringify(cc));
   return mailSettings_();
 }
 function ccFor_(to) {
   const s = mailSettings_(), seen = {}; seen[String(to).toLowerCase()] = 1;
-  return s.cc.concat([s.manager]).filter(function (e) { e = String(e || '').toLowerCase(); if (!e || seen[e]) return false; seen[e] = 1; return true; }).join(',');
+  const managers = readTeam_().filter(function (t) { return t.active && t.role === 'Sales Manager'; }).map(function (t) { return t.email; });
+  return s.cc.concat(managers).filter(function (e) { e = String(e || '').toLowerCase(); if (!e || seen[e]) return false; seen[e] = 1; return true; }).join(',');
 }
 
 /* =========================================================== assignment email */

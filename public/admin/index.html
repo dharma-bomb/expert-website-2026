@@ -902,15 +902,15 @@ async function renderTeam() {
   $('#view').innerHTML = '<div class="loading">Loading team…</div>';
   let rows; try { rows = await api('api_team'); S.mail = S.mail || await api('api_mailSettings') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
   const draw = () => {
-    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px"><b>Admin</b> sees everything. <b>Sales Person</b> gets leads by email when you assign them. <b>Employee</b> works on products only. To set or reset a password, type it under <b>New password</b> and save.</p>
-    <div class="card" style="margin-bottom:16px"><h3 style="margin:0 0 4px;font-size:15px">Emails copied on every lead assignment</h3><p class="muted small" style="margin:0 0 12px">These people get a copy each time a lead is assigned. Leave a box empty to skip it.</p>
-      <div class="fields" style="grid-template-columns:repeat(4,1fr)">${[0, 1, 2].map((i) => `<div class="field"><label>Permanent CC ${i + 1}</label><input type="email" data-cc="${i}" value="${esc(S.mail.cc[i])}" placeholder="name@company.com"></div>`).join('')}
-      <div class="field"><label>Sales manager</label><input type="email" data-mgr value="${esc(S.mail.manager)}" placeholder="manager@company.com"></div></div>
+    $('#view').innerHTML = `<h1>Team</h1><p class="muted" style="margin-top:-8px"><b>Admin</b> sees everything. <b>Sales Manager</b> is copied on every lead assignment. <b>Sales Person</b> gets leads by email when you assign them. <b>Employee</b> works on products only. To set or reset a password, type it under <b>New password</b> and save.</p>
+    <div class="card" style="margin-bottom:16px"><h3 style="margin:0 0 4px;font-size:15px">Emails copied on every lead assignment</h3><p class="muted small" style="margin:0 0 12px">These get a copy each time a lead is assigned. Anyone with the role <b>Sales Manager</b> below is copied too, so you can add as many as you need.</p>
+      <div class="fields" style="grid-template-columns:repeat(3,1fr)">${[0, 1, 2].map((i) => `<div class="field"><label>Permanent CC ${i + 1}</label><input type="email" data-cc="${i}" value="${esc(S.mail.cc[i])}" placeholder="name@company.com"></div>`).join('')}
+      </div>
       <button class="btn" id="savemail">Save CC emails</button></div>
     <table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Active</th><th>New password</th><th></th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><div class="field"><input data-i="${i}" data-f="email" value="${esc(r.email)}" placeholder="name@expertcorporatesolutions.com"></div></td>
       <td><div class="field"><input data-i="${i}" data-f="name" value="${esc(r.name)}"></div></td>
-      <td><div class="field"><select data-i="${i}" data-f="role">${['Admin', 'Sales Person', 'Employee'].map((o) => `<option ${r.role === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div></td>
+      <td><div class="field"><select data-i="${i}" data-f="role">${['Admin', 'Sales Manager', 'Sales Person', 'Employee'].map((o) => `<option ${r.role === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div></td>
       <td><input type="checkbox" data-i="${i}" data-f="active" ${r.active ? 'checked' : ''}></td>
       <td><div class="field"><input data-i="${i}" data-f="password" type="text" autocomplete="off" placeholder="${r.hasPassword ? 'unchanged' : 'not set yet'}" value="${esc(r.password || '')}"></div></td>
       <td><button class="x" data-del="${i}" title="Remove">×</button></td></tr>`).join('')}
@@ -920,7 +920,7 @@ async function renderTeam() {
     $('#view').querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { rows.splice(+el.dataset.del, 1); draw() });
     $('#savemail').onclick = async (e) => {
       e.target.disabled = true;
-      try { S.mail = await api('api_saveMailSettings', { cc: [...$('#view').querySelectorAll('[data-cc]')].map((x) => x.value), manager: $('[data-mgr]').value }); toast('CC emails saved') } catch (err) { fail(err) }
+      try { S.mail = await api('api_saveMailSettings', { cc: [...$('#view').querySelectorAll('[data-cc]')].map((x) => x.value) }); toast('CC emails saved') } catch (err) { fail(err) }
       e.target.disabled = false;
     };
     $('#addp').onclick = () => { rows.push({ email: '', name: '', role: 'Sales Person', active: true, password: '' }); draw() };
