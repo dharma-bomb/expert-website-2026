@@ -34,6 +34,7 @@
   .eyebrow::before { content: ''; @apply h-px w-7 bg-orange; }
   .display { @apply font-display font-extrabold leading-[0.98] tracking-[-0.035em] text-ink; text-wrap: balance; }
   .h-lg { font-size: clamp(2.3rem, 5.6vw, 5rem); }
+  .h-sm { font-size: clamp(1.5rem, 3vw, 2.4rem); overflow-wrap: break-word; }
   .h-md { font-size: clamp(1.85rem, 4.2vw, 3.6rem); overflow-wrap: break-word; }
   .lead { @apply max-w-xl text-base leading-relaxed text-graphite sm:text-lg; }
   .field {
@@ -130,3 +131,12 @@ a.mirror:hover, article.mirror:hover { transform: translateY(-4px); box-shadow: 
 @keyframes ws-spin { from { transform: translateZ(var(--c)) rotateY(0); } to { transform: translateZ(var(--c)) rotateY(-360deg); } }
 @media (max-width: 640px) { .ws-stage { height: 360px; --w: 130px; --h: 260px; --r: 560px; --c: 420px; } }
 @media (prefers-reduced-motion: reduce) { .ws-ring { animation: none; } }
+
+/* BYB: floating "go down" arrow (bobs, leaves a blurred trail, flies down when pressed) */
+.byb-arrow { position: relative; animation: byb-bob 1.7s ease-in-out infinite; }
+.byb-arrow::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; z-index: -1; animation: byb-ghost 1.7s ease-in-out infinite; }
+.byb-arrow.fly { animation: byb-fly .55s cubic-bezier(.5,0,.9,.4) forwards; }
+@keyframes byb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
+@keyframes byb-ghost { 0%, 100% { opacity: 0; transform: translateY(-4px); filter: blur(2px); } 50% { opacity: .35; transform: translateY(-16px) scaleY(1.3); filter: blur(7px); } }
+@keyframes byb-fly { to { transform: translateY(70px) scaleY(1.5); filter: blur(6px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .byb-arrow, .byb-arrow::before, .byb-arrow.fly { animation: none; } }

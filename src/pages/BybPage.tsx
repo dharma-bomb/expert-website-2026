@@ -1,34 +1,137 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Minus, Plus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowDown, Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import { Shell } from '../components/layout/Shell'
-import { Button, SmartImage } from '../components/ui'
-import { categories, formatINR, lowestPrice, products } from '../catalog/catalog'
+import { SmartImage } from '../components/ui'
+import { categories, formatINR, lowestPrice, products, type Product } from '../catalog/catalog'
 import { quoteList } from '../catalog/quoteList'
 import { img } from '../content/content'
-import { bybBranding, bybCopy, bybSteps, defaultBoxes, defaultCards, loadByb, type BybItem } from '../content/byb'
+import { bybBranding, bybCopy, defaultBoxes, defaultCards, loadByb, type BybItem } from '../content/byb'
 
-
-
-function Specs({ it }: { it: BybItem }) {
-  const rows = [['Size', it.size], ['Material', it.material], ['Colour', it.colour], [it.type === 'Box' ? 'Fits' : 'Finish', it.fits],
-    ['MOQ', it.moq == null ? 'On request' : `${it.moq} units`], ['Lead time', it.lead_time == null ? 'On request' : `${it.lead_time} working days`]].filter(([, v]) => v)
-  return <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-graphite">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+/* ---------- one gift card (white, rounded, photo on top, three facts, price and a round button) ---------- */
+type Fact = [string, string]
+function GCard({ image, title, sub, text, facts, price, selected, action }: { image?: string | null; title: string; sub?: string; text: string; facts: Fact[]; price: string; selected?: boolean; action: ReactNode }) {
+  return (
+    <div className={`relative flex h-full flex-col rounded-[28px] bg-white p-3 shadow-[0_18px_40px_-14px_rgba(17,17,18,.28),0_2px_6px_rgba(17,17,18,.06)] ring-1 transition-shadow ${selected ? 'ring-2 ring-orange' : 'ring-black/5'}`}>
+      {selected && <span className="absolute right-5 top-5 z-10 grid size-7 place-items-center rounded-full bg-orange text-white shadow"><Check className="size-4" aria-hidden /></span>}
+      {image
+        ? <SmartImage src={img(image)} alt="" ratio="4/3" className="rounded-[22px]" />
+        : <div className="grid aspect-[4/3] place-items-center rounded-[22px] bg-smoke text-xs text-graphite">Photo coming soon</div>}
+      <div className="flex flex-1 flex-col px-2 pb-1 pt-3">
+        <h3 className="line-clamp-1 font-display text-lg font-bold tracking-tight">{title}</h3>
+        {sub && <p className="mt-0.5 line-clamp-1 text-xs text-graphite">{sub}</p>}
+        <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-ink">Description</p>
+        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-graphite">{text}</p>
+        <div className="mt-3 grid grid-cols-3 gap-1 text-center">
+          {facts.map(([k, v]) => (
+            <div key={k}><p className="text-[11px] text-graphite">{k}</p><p className="line-clamp-1 text-[13px] font-semibold text-orange-dark">{v}</p></div>
+          ))}
+        </div>
+        <div className="mt-auto flex items-end justify-between pt-3">
+          <div><p className="text-[11px] text-graphite">Price (excl. GST)</p><p className="font-display text-xl font-bold">{price}</p></div>
+          {action}
+        </div>
+      </div>
+    </div>
+  )
 }
-const priceText = (it: BybItem) => (it.price == null ? 'Price on request' : `${formatINR(it.price)} / unit + GST`)
+const RoundBtn = ({ on, label, onClick, icon }: { on?: boolean; label: string; onClick: () => void; icon?: ReactNode }) => (
+  <button type="button" aria-label={label} aria-pressed={on} onClick={(e) => { e.stopPropagation(); onClick() }}
+    className={`grid size-12 place-items-center rounded-full text-white transition-transform hover:scale-110 ${on ? 'bg-orange-dark' : 'bg-ink'}`}>{icon ?? (on ? <Check className="size-5" aria-hidden /> : <Plus className="size-5" aria-hidden />)}</button>
+)
 
-function Thumb({ it }: { it: BybItem }) {
-  return it.image
-    ? <SmartImage src={img(it.image)} alt={it.name} ratio="4/3" className="rounded-xl" />
-    : <div className="grid aspect-[4/3] place-items-center rounded-xl bg-white text-xs text-graphite">Photo coming soon</div>
+/* ---------- the sliding stage: "flow" = side cards shrink and blur, "fan" = cards fan out like a hand ---------- */
+function Stage<T>({ items, keyOf, index, setIndex, mode, label, render }: { items: T[]; keyOf: (it: T) => string; index: number; setIndex: (n: number) => void; mode: 'flow' | 'fan'; label: string; render: (it: T, centre: boolean) => ReactNode }) {
+  const [w, setW] = useState(300)
+  useEffect(() => { const f = () => setW(window.innerWidth < 640 ? 250 : 300); f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
+  const drag = useRef<number | null>(null)
+  const go = useCallback((n: number) => setIndex(Math.max(0, Math.min(items.length - 1, n))), [items.length, setIndex])
+  const H = Math.round(w * 1.62)
+  return (
+    <div className="relative" role="group" aria-roledescription="carousel" aria-label={label}>
+      <div className="relative mx-auto select-none overflow-x-clip outline-none" style={{ height: H + 60, perspective: 1100 }} tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(index - 1); if (e.key === 'ArrowRight') go(index + 1) }}
+        onPointerDown={(e) => { drag.current = e.clientX }}
+        onPointerUp={(e) => { if (drag.current != null) { const dx = e.clientX - drag.current; if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1)) } drag.current = null }}
+        onPointerLeave={() => { drag.current = null }}>
+        {items.map((it, i) => {
+          const o = i - index, a = Math.abs(o)
+          const flow = { x: o * w * 0.8, y: 0, scale: o === 0 ? 1 : 0.84 - Math.min(a - 1, 2) * 0.04, rotateY: -o * 10, rotate: 0, filter: `blur(${o === 0 ? 0 : Math.min(a * 1.4, 3.5)}px)` }
+          const fan = { x: o * w * 0.42, y: a * a * 12, scale: o === 0 ? 1.04 : 0.94, rotateY: 0, rotate: o * 8, filter: 'blur(0px)' }
+          return (
+            <motion.div key={keyOf(it)} className="absolute left-1/2 top-4 cursor-pointer" style={{ width: w, height: H, marginLeft: -w / 2, zIndex: 20 - a, transformOrigin: mode === 'fan' ? '50% 130%' : '50% 50%' }}
+              animate={{ ...(mode === 'fan' ? fan : flow), opacity: a > 3 ? 0 : o === 0 ? 1 : Math.max(0.35, 1 - a * 0.22) }}
+              transition={{ type: 'spring', stiffness: mode === 'fan' ? 140 : 190, damping: mode === 'fan' ? 14 : 26, mass: mode === 'fan' ? 0.9 : 1 }}
+              whileHover={o === 0 ? { y: mode === 'fan' ? -14 : -8 } : undefined}
+              onClick={() => o !== 0 && go(i)} aria-hidden={a > 3 ? true : undefined} {...(a > 3 ? { inert: true } : {})}>
+              {render(it, o === 0)}
+            </motion.div>
+          )
+        })}
+      </div>
+      {items.length > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-4">
+          <button type="button" aria-label="Previous" onClick={() => go(index - 1)} disabled={index === 0} className="grid size-11 place-items-center rounded-full border border-line bg-white hover:border-ink disabled:opacity-30"><ChevronLeft className="size-5" /></button>
+          <span className="min-w-14 text-center text-sm text-graphite">{index + 1} / {items.length}</span>
+          <button type="button" aria-label="Next" onClick={() => go(index + 1)} disabled={index === items.length - 1} className="grid size-11 place-items-center rounded-full border border-line bg-white hover:border-ink disabled:opacity-30"><ChevronRight className="size-5" /></button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- floating down arrow: bobs with a blurred trail, flies down, then the page glides to the next part ---------- */
+function DownArrow({ to, ready, label }: { to: string; ready: boolean; label: string }) {
+  const [fly, setFly] = useState(false)
+  const press = () => {
+    if (fly) return
+    setFly(true)
+    setTimeout(() => {
+      const el = document.getElementById(to)
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' })
+      setFly(false)
+    }, 420)
+  }
+  return (
+    <div className="mt-6 flex flex-col items-center gap-2">
+      <button type="button" onClick={press} disabled={!ready} aria-label={label}
+        className={`${ready ? 'byb-arrow bg-orange-dark' : 'bg-line'} ${fly ? 'fly' : ''} grid size-14 place-items-center rounded-full text-white shadow-lg disabled:cursor-not-allowed`}><ArrowDown className="size-6" aria-hidden /></button>
+      <span className="text-xs text-graphite">{ready ? label : 'Make your pick to continue'}</span>
+    </div>
+  )
+}
+
+const priceText = (it: BybItem) => (it.price == null ? 'On request' : formatINR(it.price)!)
+const leadText = (n: number | null) => (n == null ? 'On request' : `${n} days`)
+
+function Head({ n, title, text }: { n: number; title: string; text: string }) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <span className="mx-auto grid size-9 place-items-center rounded-full bg-ink text-sm font-bold text-white">{n}</span>
+      <h2 className="display h-sm mt-3">{title}</h2>
+      <p className="mt-2 text-graphite">{text}</p>
+    </div>
+  )
 }
 
 export function BybPage() {
-  const [step, setStep] = useState(0)
   const [boxList, setBoxList] = useState<BybItem[]>(defaultBoxes)
   const [cardList, setCardList] = useState<BybItem[]>(defaultCards)
-  const [box, setBox] = useState(defaultBoxes[0].id)
   const [allowed, setAllowed] = useState<string[] | null>(null)
+  const [boxAt, setBoxAt] = useState(0)
+  const [box, setBox] = useState<string | null>(null)
+  const [prodAt, setProdAt] = useState(0)
+  const [picked, setPicked] = useState<Record<string, number>>({})
+  const [cat, setCat] = useState('')
+  const [q, setQ] = useState('')
+  const [cardAt, setCardAt] = useState(0)
+  const [card, setCard] = useState<string | null>(null)   // null = not decided, 'none' = no card
+  const [message, setMessage] = useState('')
+  const [brand, setBrand] = useState<string[]>(['Logo on the box'])
+  const [boxes, setBoxes] = useState(50)
+  const [notes, setNotes] = useState('')
   const loaded = useRef(false)
+
   useEffect(() => {
     if (loaded.current) return
     loaded.current = true
@@ -36,185 +139,153 @@ export function BybPage() {
       if (!all) return
       const b = all.filter((x) => x.type === 'Box'), c = all.filter((x) => x.type === 'Card'), pr = all.filter((x) => x.type === 'Product').map((x) => x.id.toUpperCase())
       if (pr.length) setAllowed(pr)
-      if (b.length) { setBoxList(b); setBox(b[0].id) }
-      if (c.length) { setCardList(c) }
+      if (b.length) { setBoxList(b); setBoxAt(0) }
+      if (c.length) { setCardList(c); setCardAt(0) }
     })
   }, [])
-  const [picked, setPicked] = useState<Record<string, number>>({})
-  const [cat, setCat] = useState('')
-  const [q, setQ] = useState('')
-  const [card, setCard] = useState('none')
-  const [message, setMessage] = useState('')
-  const [brand, setBrand] = useState<string[]>(['Logo on the box'])
-  const [boxes, setBoxes] = useState(50)
-  const [notes, setNotes] = useState('')
 
-  const list = useMemo(() => products.filter((p) => (!allowed || allowed.includes(p.sku.toUpperCase())) && (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q.toLowerCase()))).slice(0, 60), [cat, q])
+  const list = useMemo(() => products.filter((p) => (!allowed || allowed.includes(p.sku.toUpperCase())) && (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q.toLowerCase()))).slice(0, 60), [cat, q, allowed])
+  useEffect(() => { setProdAt(0) }, [cat, q])
   const chosen = products.filter((p) => picked[p.sku])
   const perBox = chosen.reduce((s, p) => s + picked[p.sku] * (lowestPrice(p) ?? 0), 0)
   const unpriced = chosen.some((p) => lowestPrice(p) == null)
-  const boxItem = boxList.find((b) => b.id === box) || boxList[0]
+  const boxItem = boxList.find((b) => b.id === box) || null
   const cardItem = cardList.find((c) => c.id === card) || null
-  const boxName = boxItem.name
   const cardName = cardItem ? cardItem.name : 'No card'
-  const perBoxAll = perBox + (boxItem.price ?? 0) + (cardItem?.price ?? 0)
-  const allPriced = !unpriced && boxItem.price != null && (!cardItem || cardItem.price != null)
+  const perBoxAll = perBox + (boxItem?.price ?? 0) + (cardItem?.price ?? 0)
+  const allPriced = !unpriced && boxItem?.price != null && (!cardItem || cardItem.price != null)
   const setQty = (sku: string, n: number) => setPicked((s) => { const c = { ...s }; if (n <= 0) delete c[sku]; else c[sku] = n; return c })
-  const canNext = step === 1 ? chosen.length > 0 : true
+  const canSend = !!boxItem && chosen.length > 0
 
   const send = () => {
+    if (!boxItem) return
     const note = [cardItem ? `Card: ${cardName}${message ? ` – "${message}"` : ''}` : '', brand.join(', '), notes].filter(Boolean).join(' | ')
-    quoteList.add({ sku: 'BYB-BOX', name: `BYB custom box: ${boxName} × ${boxes} boxes`, qty: boxes, branding: note })
+    quoteList.add({ sku: 'BYB-BOX', name: `BYB custom box: ${boxItem.name} × ${boxes} boxes`, qty: boxes, branding: note })
     chosen.forEach((p) => quoteList.add({ sku: p.sku, name: `${p.name} (BYB box item)`, qty: picked[p.sku] * boxes }))
     window.location.href = '/quote/'
   }
+  const jump = (id: string) => { const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' }) }
+  const steps: [string, string, boolean][] = [['byb-box', 'Choose box', !!boxItem], ['byb-products', 'Add products', chosen.length > 0], ['byb-card', 'Select a card', card != null], ['byb-final', 'Personalise', false]]
 
   return (
     <Shell>
-      <section className="shell pt-32 pb-16">
-        <p className="eyebrow">BYB</p>
-        <h1 className="display h-md mt-4">Build Your Box</h1>
-        <p className="mt-4 max-w-2xl text-graphite">{bybCopy.intro}</p>
+      <section className="bg-white pt-32 pb-24">
+        <div className="shell text-center">
+          <p className="eyebrow justify-center">BYB</p>
+          <h1 className="display h-md mt-4">Build Your Box</h1>
+          <p className="mx-auto mt-4 max-w-2xl text-graphite">{bybCopy.intro}</p>
+          <ol className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Steps">
+            {steps.map(([id, t, done], i) => (
+              <li key={id}><button type="button" onClick={() => jump(id)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium hover:border-ink ${done ? 'border-orange text-orange-dark' : 'border-line text-graphite'}`}>
+                <span className="grid size-5 place-items-center rounded-full bg-smoke text-xs">{done ? <Check className="size-3" aria-hidden /> : i + 1}</span>{t}</button></li>
+            ))}
+          </ol>
+        </div>
 
-        <ol className="mt-8 flex flex-wrap gap-2" aria-label="Steps">
-          {bybSteps.map((s, i) => (
-            <li key={s}>
-              <button type="button" onClick={() => i <= step && setStep(i)} aria-current={i === step ? 'step' : undefined}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium ${i === step ? 'border-ink bg-ink text-white' : i < step ? 'border-orange text-orange-dark' : 'border-line text-graphite'}`}>
-                <span className="grid size-5 place-items-center rounded-full bg-white/20 text-xs">{i < step ? <Check className="size-3" aria-hidden /> : i + 1}</span>{s}
-              </button>
-            </li>
-          ))}
-        </ol>
+        {/* 1 · box */}
+        <div id="byb-box" className="mt-16 scroll-mt-24">
+          <Head n={1} title="Choose your box" text="Slide through the boxes and tap the round button on the one you want." />
+          <div className="mt-8"><Stage items={boxList} keyOf={(b) => b.id} index={boxAt} setIndex={setBoxAt} mode="flow" label="Boxes" render={(b, c) => (
+            <GCard image={b.image} title={b.name} sub={b.colour || undefined} text={b.description} selected={box === b.id}
+              facts={[['Size', b.size || '—'], ['Fits', b.fits || '—'], ['Lead time', leadText(b.lead_time)]]} price={priceText(b)}
+              action={<RoundBtn on={box === b.id} label={`Choose ${b.name}`} onClick={() => { if (c) setBox(b.id) }} />} />
+          )} /></div>
+          <DownArrow to="byb-products" ready={!!boxItem} label="Now add products" />
+        </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
-          <div>
-            {step === 0 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {boxList.map((b) => (
-                  <button key={b.id} type="button" onClick={() => setBox(b.id)} aria-pressed={boxItem.id === b.id}
-                    className={`rounded-2xl border p-4 text-left transition-colors ${boxItem.id === b.id ? 'border-ink bg-smoke' : 'border-line bg-white hover:border-ink'}`}>
-                    <Thumb it={b} />
-                    <h2 className="mt-3 font-display text-lg font-bold">{b.name}</h2>
-                    <p className="mt-1 text-sm text-graphite">{b.description}</p>
-                    <p className="mt-2 text-sm font-semibold">{priceText(b)}</p>
-                    <Specs it={b} />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {step === 1 && (
-              <div>
-                <div className="flex flex-wrap gap-3">
-                  <input className="field !py-2 sm:w-64" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
-                  <select className="field !py-2 sm:w-56" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-                    <option value="">All categories</option>
-                    {categories.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                  </select>
-                </div>
-                <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">
-                  {list.map((p) => {
-                    const n = picked[p.sku] || 0
-                    return (
-                      <li key={p.sku} className={`rounded-2xl border p-3 ${n ? 'border-ink' : 'border-line'}`}>
-                        {p.image ? <SmartImage src={img(p.image)} alt="" ratio="1/1" className="rounded-xl" /> : <div className="grid aspect-square place-items-center rounded-xl bg-smoke text-xs text-graphite">Photo coming soon</div>}
-                        <h3 className="mt-3 line-clamp-2 text-sm font-bold">{p.name}</h3>
-                        <p className="text-xs text-graphite">{lowestPrice(p) == null ? 'Price on request' : `From ${formatINR(lowestPrice(p))} + GST`}</p>
-                        {n === 0 ? (
-                          <button type="button" onClick={() => setQty(p.sku, 1)} className="mt-3 w-full rounded-full border border-ink py-2 text-sm font-semibold hover:bg-ink hover:text-white">Add to box</button>
-                        ) : (
-                          <div className="mt-3 flex items-center justify-between rounded-full border border-ink px-1">
-                            <button type="button" aria-label={`Less ${p.name}`} onClick={() => setQty(p.sku, n - 1)} className="grid size-9 place-items-center"><Minus className="size-4" /></button>
-                            <span className="text-sm font-semibold">{n}</span>
-                            <button type="button" aria-label={`More ${p.name}`} onClick={() => setQty(p.sku, n + 1)} className="grid size-9 place-items-center"><Plus className="size-4" /></button>
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-                {list.length === 0 && <p className="mt-6 text-graphite">No products match. Try another search.</p>}
-              </div>
-            )}
-
-            {step === 2 && (
-              <div>
-                <div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <button type="button" onClick={() => setCard('none')} aria-pressed={card === 'none'}
-                      className={`grid min-h-32 place-items-center rounded-2xl border p-5 text-center ${card === 'none' ? 'border-ink bg-smoke' : 'border-line bg-white hover:border-ink'}`}>
-                      <span className="font-display font-bold">No card</span>
-                    </button>
-                    {cardList.map((c) => (
-                      <button key={c.id} type="button" onClick={() => setCard(c.id)} aria-pressed={card === c.id}
-                        className={`rounded-2xl border p-4 text-left ${card === c.id ? 'border-ink bg-smoke' : 'border-line bg-white hover:border-ink'}`}>
-                        {c.image ? <SmartImage src={img(c.image)} alt={c.name} ratio="5/4" className="rounded-xl" /> : <div className="grid aspect-[5/4] place-items-center rounded-xl bg-white text-xs text-graphite">Photo coming soon</div>}
-                        <h2 className="mt-3 font-display font-bold">{c.name}</h2>
-                        <p className="mt-1 text-sm text-graphite">{c.description}</p>
-                        <p className="mt-2 text-sm font-semibold">{priceText(c)}</p>
-                        <Specs it={c} />
-                      </button>
-                    ))}
-                  </div>
-                  {cardItem && (
-                    <label className="mt-6 block text-sm font-medium">Your message
-                      <textarea className="field mt-2" rows={4} maxLength={200} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Happy Diwali from all of us at…" />
-                    </label>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-6">
-                <fieldset>
-                  <legend className="text-sm font-medium">Branding</legend>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {bybBranding.map((b) => {
-                      const on = brand.includes(b)
-                      return <button key={b} type="button" aria-pressed={on} onClick={() => setBrand(on ? brand.filter((x) => x !== b) : [...brand, b])}
-                        className={`min-h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink'}`}>{b}</button>
-                    })}
-                  </div>
-                </fieldset>
-                <label className="block text-sm font-medium">How many boxes?
-                  <input type="number" min={1} className="field mt-2 w-40" value={boxes} onChange={(e) => setBoxes(Math.max(1, Number(e.target.value) || 1))} />
-                </label>
-                <label className="block text-sm font-medium">Anything else? (delivery date, locations, logo file by email)
-                  <textarea className="field mt-2" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
-                </label>
-              </div>
-            )}
-
-            <div className="mt-8 flex gap-3">
-              {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="min-h-11 rounded-full border border-line px-6 text-sm font-semibold hover:border-ink">Back</button>}
-              {step < 3
-                ? <button type="button" disabled={!canNext} onClick={() => setStep(step + 1)} className="min-h-11 rounded-full bg-ink px-8 text-sm font-semibold text-white disabled:opacity-40">{step === 1 && !canNext ? 'Add at least one product' : 'Next'}</button>
-                : <button type="button" onClick={send} className="min-h-11 rounded-full bg-orange-dark px-8 text-sm font-semibold text-white">Request quote for my box</button>}
-            </div>
+        {/* 2 · products */}
+        <div id="byb-products" className="mt-20 scroll-mt-24">
+          <Head n={2} title="Fill it with products" text="Slide through our catalogue and add what goes in the box. Use + and − for how many of each." />
+          <div className="shell mt-6 flex flex-wrap justify-center gap-3">
+            <input className="field !py-2 sm:w-64" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
+            <select className="field !py-2 sm:w-56" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
+              <option value="">All categories</option>{categories.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+            </select>
           </div>
-
-          <aside className="h-fit rounded-2xl border border-line bg-smoke p-5 lg:sticky lg:top-28" aria-label="Your box">
-            <h2 className="font-display text-lg font-bold">Your box</h2>
-            <dl className="mt-3 space-y-2 text-sm">
-              <div><dt className="text-graphite">Box</dt><dd className="font-semibold">{boxName}</dd></div>
-              <div><dt className="text-graphite">Products</dt>
-                <dd>{chosen.length === 0 ? <span className="text-graphite">None yet</span> : <ul>{chosen.map((p) => <li key={p.sku}>{picked[p.sku]} × {p.name}</li>)}</ul>}</dd></div>
-              <div><dt className="text-graphite">Card</dt><dd className="font-semibold">{cardName}</dd></div>
-              {boxItem.image && <div><SmartImage src={img(boxItem.image)} alt="" ratio="4/3" className="rounded-lg" /></div>}
-              {chosen.length > 0 && <div><dt className="text-graphite">Estimated per box</dt><dd className="font-semibold">{allPriced ? `${formatINR(perBoxAll)} + GST` : `${formatINR(perBoxAll)} + GST, plus items on request`}</dd></div>}
-            </dl>
-            <p className="mt-4 text-xs text-graphite">Branding and packing are quoted by our team. Prices exclude GST. This is a request, not an order.</p>
-          </aside>
+          <div className="mt-6">
+            {list.length === 0 ? <p className="text-center text-graphite">No products match. Try another search.</p> : (
+              <Stage items={list} keyOf={(p) => p.sku} index={Math.min(prodAt, list.length - 1)} setIndex={setProdAt} mode="flow" label="Products" render={(p: Product, c) => {
+                const n = picked[p.sku] || 0
+                const lead = p.lead_time || (p.price_tiers.find((t) => t.lead_time_days != null)?.lead_time_days != null ? `${p.price_tiers.find((t) => t.lead_time_days != null)!.lead_time_days} days` : 'On request')
+                return (
+                  <GCard image={p.image} title={p.name} sub={p.subcategory || p.category || undefined} text={p.summary} selected={n > 0}
+                    facts={[['MOQ', p.moq == null ? 'On request' : String(p.moq)], ['Lead time', lead], ['Colours', p.colours.length ? String(p.colours.length) : '—']]}
+                    price={lowestPrice(p) == null ? 'On request' : formatINR(lowestPrice(p))!}
+                    action={n === 0 ? <RoundBtn label={`Add ${p.name}`} onClick={() => c && setQty(p.sku, 1)} /> : (
+                      <div className="flex items-center rounded-full bg-ink text-white">
+                        <button type="button" aria-label={`Less ${p.name}`} onClick={(e) => { e.stopPropagation(); c && setQty(p.sku, n - 1) }} className="grid size-10 place-items-center"><Minus className="size-4" /></button>
+                        <span className="min-w-5 text-center text-sm font-semibold">{n}</span>
+                        <button type="button" aria-label={`More ${p.name}`} onClick={(e) => { e.stopPropagation(); c && setQty(p.sku, n + 1) }} className="grid size-10 place-items-center"><Plus className="size-4" /></button>
+                      </div>)} />
+                )
+              }} />
+            )}
+          </div>
+          {chosen.length > 0 && <p className="shell mt-4 text-center text-sm text-graphite">In your box: {chosen.map((p) => `${picked[p.sku]} × ${p.name}`).join(', ')}</p>}
+          <DownArrow to="byb-card" ready={chosen.length > 0} label="Now pick a card" />
         </div>
 
-        <div className="mt-16 grid gap-6 md:grid-cols-3">
-          {bybCopy.why.map((w) => (
-            <div key={w.t}><h2 className="font-display font-bold">{w.t}</h2><p className="mt-2 text-sm text-graphite">{w.d}</p></div>
-          ))}
+        {/* 3 · card */}
+        <div id="byb-card" className="mt-20 scroll-mt-24">
+          <Head n={3} title="Select a card" text="Fan through the cards, choose one and write your message." />
+          <div className="mt-8"><Stage items={cardList} keyOf={(b) => b.id} index={cardAt} setIndex={setCardAt} mode="fan" label="Cards" render={(c, centre) => (
+            <GCard image={c.image} title={c.name} sub={c.colour || undefined} text={c.description} selected={card === c.id}
+              facts={[['Size', c.size || '—'], ['Finish', c.fits || '—'], ['Lead time', leadText(c.lead_time)]]} price={priceText(c)}
+              action={<RoundBtn on={card === c.id} label={`Choose ${c.name}`} onClick={() => { if (centre) setCard(c.id) }} />} />
+          )} /></div>
+          <div className="shell mt-4 flex flex-col items-center gap-3">
+            <button type="button" onClick={() => setCard('none')} aria-pressed={card === 'none'} className={`min-h-10 rounded-full border px-5 text-sm font-medium ${card === 'none' ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink'}`}>No card, thanks</button>
+            {cardItem && (
+              <label className="block w-full max-w-md text-sm font-medium">Your message
+                <textarea className="field mt-2" rows={3} maxLength={200} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Happy Diwali from all of us at…" />
+              </label>
+            )}
+          </div>
+          <DownArrow to="byb-final" ready={card != null} label="Last step: personalise" />
         </div>
-        <p className="mt-10 text-sm text-graphite">Prefer to talk it through? <Button href="/#contact" variant="ghost">Contact us</Button></p>
+
+        {/* 4 · personalise + summary */}
+        <div id="byb-final" className="shell mt-20 scroll-mt-24">
+          <Head n={4} title="Personalise and send" text="Add your branding and how many boxes you need. We reply with a mock-up, price and lead time." />
+          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+            <div className="space-y-6">
+              <fieldset>
+                <legend className="text-sm font-medium">Branding</legend>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {bybBranding.map((b) => {
+                    const on = brand.includes(b)
+                    return <button key={b} type="button" aria-pressed={on} onClick={() => setBrand(on ? brand.filter((x) => x !== b) : [...brand, b])}
+                      className={`min-h-10 rounded-full border px-4 text-sm font-medium ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink'}`}>{b}</button>
+                  })}
+                </div>
+              </fieldset>
+              <label className="block text-sm font-medium">How many boxes?
+                <input type="number" min={1} className="field mt-2 w-40" value={boxes} onChange={(e) => setBoxes(Math.max(1, Number(e.target.value) || 1))} />
+              </label>
+              <label className="block text-sm font-medium">Anything else? (delivery date, locations, logo file by email)
+                <textarea className="field mt-2" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+              <button type="button" disabled={!canSend} onClick={send} className="min-h-12 rounded-full bg-orange-dark px-8 text-sm font-semibold text-white disabled:opacity-40">
+                {canSend ? 'Request quote for my box' : !boxItem ? 'Choose a box first' : 'Add at least one product'}</button>
+            </div>
+            <aside className="h-fit rounded-[28px] border border-line bg-smoke p-5 lg:sticky lg:top-28" aria-label="Your box">
+              <h3 className="font-display text-lg font-bold">Your box</h3>
+              <dl className="mt-3 space-y-2 text-sm">
+                <div><dt className="text-graphite">Box</dt><dd className="font-semibold">{boxItem ? boxItem.name : <span className="font-normal text-graphite">Not chosen yet</span>}</dd></div>
+                <div><dt className="text-graphite">Products</dt>
+                  <dd>{chosen.length === 0 ? <span className="text-graphite">None yet</span> : <ul>{chosen.map((p) => <li key={p.sku}>{picked[p.sku]} × {p.name}</li>)}</ul>}</dd></div>
+                <div><dt className="text-graphite">Card</dt><dd className="font-semibold">{card == null ? <span className="font-normal text-graphite">Not chosen yet</span> : cardName}</dd></div>
+                {chosen.length > 0 && boxItem && <div><dt className="text-graphite">Estimated per box</dt><dd className="font-semibold">{allPriced ? `${formatINR(perBoxAll)} + GST` : `${formatINR(perBoxAll)} + GST, plus items on request`}</dd></div>}
+              </dl>
+              <p className="mt-4 text-xs text-graphite">Branding and packing are quoted by our team. Prices exclude GST. This is a request, not an order.</p>
+            </aside>
+          </div>
+          <div className="mt-16 grid gap-6 md:grid-cols-3">
+            {bybCopy.why.map((w) => (
+              <div key={w.t}><h2 className="font-display font-bold">{w.t}</h2><p className="mt-2 text-sm text-graphite">{w.d}</p></div>
+            ))}
+          </div>
+        </div>
       </section>
     </Shell>
   )
