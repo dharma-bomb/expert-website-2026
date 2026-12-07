@@ -153,6 +153,7 @@ function doPost(e) {
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action === 'catalog') return catalog_();
+  if (action === 'byb') return byb_();
   if (action !== 'content') return json({ ok: true, service: 'expert-website' });
 
   const cache = CacheService.getScriptCache();
@@ -178,6 +179,37 @@ function doGet(e) {
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return json({ result: 'error', error: 'content_unavailable' });
+  }
+}
+
+/* ------------------------------------------------------------------ BYB (Build Your Box) */
+/* Reads the "BYB" tab by header name; only rows with Active = Yes go to the website. */
+function byb_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('byb');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  try {
+    const sh = book_().getSheetByName('BYB');
+    const items = [];
+    if (sh && sh.getLastRow() > 1) {
+      const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+      const col = {};
+      vals[0].forEach(function (h, i) { col[String(h).toLowerCase().replace(/[^a-z0-9]/g, '')] = i; });
+      const g = function (r, k) { const i = col[k]; return i == null || r[i] == null ? '' : String(r[i]).trim(); };
+      for (var i = 1; i < vals.length; i++) {
+        const r = vals[i];
+        if (!g(r, 'id') || !g(r, 'name') || g(r, 'active').toLowerCase() === 'no') continue;
+        items.push({ id: g(r, 'id'), type: g(r, 'type') === 'Card' ? 'Card' : 'Box', name: g(r, 'name'), description: g(r, 'description'), image: g(r, 'image'),
+          price: num_(g(r, 'priceperunitexclgst')), moq: num_(g(r, 'moq')), lead_time: num_(g(r, 'leadtimedays')), size: g(r, 'size'), material: g(r, 'material'),
+          fits: g(r, 'fitsfinish'), colour: g(r, 'colour'), text_color: g(r, 'textcolour'), text_pos: g(r, 'textposition') || 'Middle', text_style: g(r, 'textstyle') || 'Serif',
+          sort: num_(g(r, 'sort')) });
+      }
+    }
+    const out = JSON.stringify({ result: 'success', items: items });
+    if (out.length < 90000) cache.put('byb', out, 60);
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return json({ result: 'error', error: 'byb_unavailable' });
   }
 }
 

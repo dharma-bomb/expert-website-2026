@@ -1,15 +1,37 @@
-export const bybBoxes = [
-  { id: 'rigid', name: 'Classic Rigid Box', blurb: 'Sturdy lid-and-base box with a clean premium finish. The all-rounder for festive and onboarding hampers.', fits: '4 to 8 items' },
-  { id: 'magnetic', name: 'Magnetic Flip Box', blurb: 'Book-style box that closes with a magnet. Looks great for leadership and VIP gifting.', fits: '3 to 6 items' },
-  { id: 'kraft', name: 'Eco Kraft Box', blurb: 'Recyclable kraft box with paper filler. Sustainable choice for CSR and green campaigns.', fits: '3 to 7 items' },
-  { id: 'basket', name: 'Cane Hamper Basket', blurb: 'Handwoven basket with a wrapped finish. Ideal for Diwali and festival hampers.', fits: '5 to 10 items' },
+export type BybItem = {
+  id: string; type: 'Box' | 'Card'; name: string; description: string; image: string
+  price: number | null; moq: number | null; lead_time: number | null
+  size: string; material: string; fits: string; colour: string
+  text_color: string; text_pos: string; text_style: string; sort: number | null
+}
+const d = (type: 'Box' | 'Card', id: string, name: string, description: string, fits: string, extra: Partial<BybItem> = {}): BybItem => ({
+  id, type, name, description, image: '', price: null, moq: null, lead_time: null, size: '', material: '', fits, colour: '',
+  text_color: '#2a2a2a', text_pos: 'Middle', text_style: 'Serif', sort: null, ...extra,
+})
+/** Shown until boxes and cards are added in the admin panel (BYB page). */
+export const defaultBoxes: BybItem[] = [
+  d('Box', 'rigid', 'Classic Rigid Box', 'Sturdy lid-and-base box with a clean premium finish. The all-rounder for festive and onboarding hampers.', '4 to 8 items'),
+  d('Box', 'magnetic', 'Magnetic Flip Box', 'Book-style box that closes with a magnet. Looks great for leadership and VIP gifting.', '3 to 6 items'),
+  d('Box', 'kraft', 'Eco Kraft Box', 'Recyclable kraft box with paper filler. Sustainable choice for CSR and green campaigns.', '3 to 7 items'),
+  d('Box', 'basket', 'Cane Hamper Basket', 'Handwoven basket with a wrapped finish. Ideal for Diwali and festival hampers.', '5 to 10 items'),
 ]
-export const bybCards = [
-  { id: 'none', name: 'No card' },
-  { id: 'plain', name: 'Plain white card', note: 'Your message in a clean print' },
-  { id: 'festive', name: 'Festive greeting card', note: 'Diwali, Pongal, New Year and more' },
-  { id: 'branded', name: 'Company branded card', note: 'Your logo and signature' },
+export const defaultCards: BybItem[] = [
+  d('Card', 'plain', 'Plain white card', 'Your message in a clean print on white card.', 'Matte white'),
+  d('Card', 'festive', 'Festive greeting card', 'Warm festive card for Diwali, Pongal, New Year and more.', 'Gloss, gold accents', { text_color: '#7a3b00' }),
+  d('Card', 'branded', 'Company branded card', 'Your logo and signature printed with your message.', 'Matte, logo on front'),
 ]
+
+const ENDPOINT = ((import.meta.env.VITE_CONTENT_ENDPOINT as string | undefined) || (import.meta.env.VITE_ENQUIRY_ENDPOINT as string | undefined) || '').trim()
+/** Boxes and cards from the admin panel (BYB page). Returns null if not reachable or empty. */
+export async function loadByb(): Promise<BybItem[] | null> {
+  if (!ENDPOINT) return null
+  try {
+    const r = await fetch(`${ENDPOINT}${ENDPOINT.includes('?') ? '&' : '?'}action=byb`, { redirect: 'follow' })
+    const j = await r.json()
+    if (j?.result !== 'success' || !Array.isArray(j.items) || !j.items.length) return null
+    return (j.items as BybItem[]).sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999))
+  } catch { return null }
+}
 export const bybBranding = ['Logo on the box', 'Logo on products (where possible)', 'Branded ribbon / sticker seal', 'Custom printed sleeve', 'No branding']
 export const bybSteps = ['Choose box', 'Add products', 'Select a card', 'Personalise']
 export const bybCopy = {

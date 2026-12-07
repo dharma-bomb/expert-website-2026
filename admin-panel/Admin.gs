@@ -143,6 +143,9 @@ const API = {
   content: function () { return api_content(); },
   saveContent: function (changes) { return api_saveContent(changes); },
   uploadImage: function (file) { return api_uploadImage(file); },
+  byb: function () { return api_byb(); },
+  saveByb: function (x) { return api_saveByb(x); },
+  deleteByb: function (id) { return api_deleteByb(id); },
   team: function () { return api_team(); },
   saveTeam: function (rows) { return api_saveTeam(rows); },
   mailSettings: function () { return api_mailSettings(); },
@@ -665,6 +668,63 @@ function api_deleteProduct(sku) {
   const skus = sh.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]).toUpperCase(); });
   const i = skus.indexOf(String(sku || '').toUpperCase());
   if (i < 0) throw new Error('Product ' + sku + ' not found.');
+  sh.deleteRow(i + 2);
+  return true;
+}
+
+
+/* =========================================================== BYB – Build Your Box (boxes and cards) */
+/* Tab "BYB": one row per box or card. The website script (?action=byb) shows only rows with Active = Yes. */
+const BYB_TAB = 'BYB';
+const BYB_HEAD = ['ID', 'Type', 'Name', 'Description', 'Image', 'Price (₹ per unit excl. GST)', 'MOQ', 'Lead time (days)', 'Size', 'Material',
+  'Fits / finish', 'Colour', 'Text colour', 'Text position', 'Text style', 'Active', 'Sort', 'Updated by', 'Updated at'];
+function bybSheet_() { return sheet_(BYB_TAB, BYB_HEAD); }
+function rowToByb_(r) {
+  return { id: String(r[0] || ''), type: String(r[1] || 'Box'), name: String(r[2] || ''), description: String(r[3] || ''), image: String(r[4] || ''),
+    price: r[5] === '' || r[5] == null ? '' : String(r[5]), moq: r[6] === '' || r[6] == null ? '' : String(r[6]), lead_time: r[7] === '' || r[7] == null ? '' : String(r[7]),
+    size: String(r[8] || ''), material: String(r[9] || ''), fits: String(r[10] || ''), colour: String(r[11] || ''),
+    text_color: String(r[12] || ''), text_pos: String(r[13] || 'Middle'), text_style: String(r[14] || 'Serif'),
+    active: String(r[15] || 'Yes').toLowerCase() !== 'no', sort: r[16] === '' || r[16] == null ? '' : String(r[16]) };
+}
+function api_byb() {
+  require_();
+  const sh = bybSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, BYB_HEAD.length).getValues().map(rowToByb_).filter(function (x) { return x.id || x.name; });
+}
+function api_saveByb(x) {
+  const m = require_();
+  x = x || {};
+  const name = clean_(x.name, 100);
+  if (!name) throw new Error('Enter a name.');
+  const type = x.type === 'Card' ? 'Card' : 'Box';
+  const id = clean_(x.id, 40) ? slug_(x.id) : slug_(type + '-' + name);
+  const sh = bybSheet_();
+  const n = sh.getLastRow() - 1;
+  const ids = n > 0 ? sh.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+  const orig = String(x.originalId || '');
+  const at = orig ? ids.indexOf(orig) : -1;
+  if (ids.indexOf(id) >= 0 && ids.indexOf(id) !== at) throw new Error('Another item already uses the ID "' + id + '". Change the name.');
+  const pos = ['Top', 'Middle', 'Bottom'].indexOf(x.text_pos) >= 0 ? x.text_pos : 'Middle';
+  const style = ['Serif', 'Sans', 'Script'].indexOf(x.text_style) >= 0 ? x.text_style : 'Serif';
+  const col = /^#[0-9a-f]{6}$/i.test(String(x.text_color || '')) ? x.text_color : '';
+  const row = [id, type, name, clean_(x.description, 500), clean_(x.image, 500), num_(x.price) == null ? '' : num_(x.price), num_(x.moq) == null ? '' : num_(x.moq),
+    num_(x.lead_time) == null ? '' : num_(x.lead_time), clean_(x.size, 80), clean_(x.material, 80), clean_(x.fits, 80), clean_(x.colour, 60), col, pos, style,
+    x.active === false ? 'No' : 'Yes', num_(x.sort) == null ? '' : num_(x.sort), m.name, new Date()];
+  const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
+  sh.getRange(target, 1, 1, 3).setNumberFormat('@');
+  sh.getRange(target, 1, 1, row.length).setValues([row]);
+  return rowToByb_(row);
+}
+function api_deleteByb(id) {
+  require_('Admin');
+  const sh = bybSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return false;
+  const ids = sh.getRange(2, 1, n, 1).getValues().map(function (r) { return String(r[0]); });
+  const i = ids.indexOf(String(id || ''));
+  if (i < 0) throw new Error('Item not found.');
   sh.deleteRow(i + 2);
   return true;
 }
