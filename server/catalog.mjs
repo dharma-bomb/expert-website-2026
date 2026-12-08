@@ -52,7 +52,7 @@ export function tierFor(p, qty) {
 /** Product as returned to AI assistants and in /catalog.json. Unknown stays null. */
 export function publicProduct(p) {
   return {
-    sku: p.sku, slug: p.slug, name: p.name, url: `${SITE_URL}/products/${p.slug}/`, image: imageUrl(p.image),
+    sku: p.sku, slug: p.slug, name: p.name, url: `${SITE_URL}/products/${p.slug}/`, image: imageUrl(p.image), images: (p.images || []).map(imageUrl),
     category: p.category ?? null, collections: p.collections, tag: p.tag ?? null, summary: p.summary ?? '', description: p.description ?? '',
     occasions: p.occasions, colours: p.colours, branding_methods: p.branding_methods, specs: p.specs,
     hsn: p.hsn ?? null, gst_rate: p.gst_rate ?? null,

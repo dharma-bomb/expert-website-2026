@@ -44,7 +44,7 @@ function productLd(p: Product) {
   return {
     '@type': 'Product', '@id': abs(productPath(p)) + '#product',
     name: p.name, sku: p.sku, description: p.description || p.summary, url: abs(productPath(p)),
-    ...(p.image && { image: imageUrl(p.image) }),
+    ...(p.image && { image: [p.image, ...(p.images || [])].map(imageUrl) }),
     ...(p.category && { category: p.subcategory ? `${p.category} > ${p.subcategory}` : p.category }),
     ...((p.tags?.length ?? 0) > 0 && { keywords: p.tags!.join(', ') }),
     ...(p.colours.length > 0 && { color: p.colours.join(', ') }),

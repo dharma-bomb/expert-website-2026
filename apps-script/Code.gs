@@ -259,6 +259,7 @@ function catalog_() {
           occasions: list_(get('Occasions')), colours: list_(get('Colours')), branding_methods: list_(get('Branding methods')), specs: specs,
           hsn: String(get('HSN')).trim() || null, gst_rate: num_(get('GST %')), moq: moq, price_tiers: tiers,
           eco: yes(get('Eco')), image: String(get('Image')).trim() || null,
+          images: String(get('Gallery images') || '').split('\n').map(function (x) { return x.trim(); }).filter(String).slice(0, 12),
           featured: yes(get('Show on landing page')), featured_text: String(get('Landing page text') || '').trim() || null,
           brand: String(get('Brand')).trim() || null, product_type: String(get('Product type')).trim() || null,
           subcategory: String(get('Subcategory')).trim() || null, description_html: String(get('Full description (HTML)') || ''),

@@ -707,7 +707,7 @@ const chipsHtml = (id, label, hint, listId) => `<div class="field" style="margin
 
 function editProduct(orig) {
   const p = orig ? JSON.parse(JSON.stringify(orig)) : { sku: '', name: '', category: '', collections: [], occasions: [], colours: [], branding_methods: [], specs: {}, price_tiers: [], visible: true, status: 'Active', eco: false, key_features: [], tags: [] };
-  p.key_features = p.key_features || []; p.tags = p.tags || []; p.status = p.status || (p.visible === false ? 'Inactive' : 'Active');
+  p.gallery = p.gallery || []; p.key_features = p.key_features || []; p.tags = p.tags || []; p.status = p.status || (p.visible === false ? 'Inactive' : 'Active');
   if (!p.price_tiers.length) p.price_tiers.push({ min_qty: '', max_qty: '', unit_price_inr: '', lead_time_days: '' });
   // split the fixed spec fields from the free-form ones
   const fixed = {}; const extra = [];
@@ -738,7 +738,11 @@ function editProduct(orig) {
       <div class="img">${p.image ? `<img id="p-imgprev" src="${esc(imgSrc(p.image))}" alt="">` : '<img id="p-imgprev" alt="" style="visibility:hidden">'}
         <div style="flex:1"><label class="btn ghost" style="display:inline-block">Upload photo<input type="file" accept="image/*" id="p-imgfile" hidden></label>
         <div class="field" style="margin-top:8px"><input id="p-img" value="${esc(p.image || '')}" placeholder="or paste an image link"></div>
-        <div class="hint">Square, white background, at least 1200 px. Under 200 KB is best for speed.</div></div></div></div>
+        <div class="hint">Main photo. Square, white background, at least 1200 px. Under 200 KB is best for speed.</div></div></div>
+      <h3 style="margin-top:14px">More photos <span class="small muted">(shown as thumbnails on the product page)</span></h3>
+      <div id="p-gal" style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0"></div>
+      <label class="btn ghost" style="display:inline-block">+ Add more photos<input type="file" accept="image/*" id="p-galfile" multiple hidden></label>
+      <div class="field" style="margin-top:8px"><input id="p-galurl" placeholder="or paste an image link and press Enter"></div></div>
     <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
     <div class="fields"><div class="field"><label for="p-cat">Category</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
       <div class="field"><label for="p-sub">Subcategory <span class="small muted">(optional)</span></label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
@@ -864,6 +868,22 @@ function editProduct(orig) {
   wireRows();
   $('#p-addtier').onclick = () => { const last = p.price_tiers[p.price_tiers.length - 1]; p.price_tiers.push({ min_qty: last && last.max_qty ? +last.max_qty + 1 : '', max_qty: '', unit_price_inr: '', lead_time_days: '' }); $('#p-tiers').innerHTML = drawTiers(); wireRows() };
   $('#p-addspec').onclick = () => { extra.push(['', '']); $('#p-specs').innerHTML = drawSpecs(); wireRows() };
+  const drawGal = () => {
+    $('#p-gal').innerHTML = p.gallery.map((u, i) => `<div style="position:relative"><img src="${esc(imgSrc(u))}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;background:#eee"><button type="button" class="x" data-delgal="${i}" title="Remove" style="position:absolute;top:-6px;right:-6px">×</button></div>`).join('') || '<span class="small muted">No extra photos yet.</span>';
+    $('#p-gal').querySelectorAll('[data-delgal]').forEach((b) => b.onclick = () => { p.gallery.splice(+b.dataset.delgal, 1); drawGal() });
+  };
+  drawGal();
+  $('#p-galfile').onchange = async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const file of files) {
+      if (p.gallery.length >= 12) { fail(new Error('Up to 12 extra photos.')); break }
+      if (file.size > S.maxUploadMb * 1048576) { fail(new Error(file.name + ' is larger than ' + S.maxUploadMb + ' MB')); continue }
+      toast('Uploading ' + file.name + '…');
+      try { const r = await api('api_uploadImage', await readFile(file)); p.gallery.push(r.url); drawGal() } catch (err) { fail(err); break }
+    }
+    toast('Photos added — click Save product');
+  };
+  $('#p-galurl').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && p.gallery.length < 12) { p.gallery.push(v); e.target.value = ''; drawGal() } } };
   $('#p-img').oninput = () => { const pr = $('#p-imgprev'); pr.src = imgSrc($('#p-img').value); pr.style.visibility = $('#p-img').value ? 'visible' : 'hidden' };
   $('#p-imgfile').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -901,7 +921,7 @@ function editProduct(orig) {
       featured: $('#p-feat').checked, featured_text: $('#p-ftext').value, new_arrival: $('#p-new').checked, best_seller: $('#p-best').checked,
       collections: [...d.querySelectorAll('[data-col]:checked')].map((x) => x.dataset.col),
       occasions: [...d.querySelectorAll('[data-occ]:checked')].map((x) => x.dataset.occ),
-      image: $('#p-img').value, colours: chips['p-colours'], specs, tech_specs_html: html('p-techh'),
+      image: $('#p-img').value, gallery: p.gallery, colours: chips['p-colours'], specs, tech_specs_html: html('p-techh'),
       branding_methods: uncsv($('#p-brand').value), eco: $('#p-eco').checked,
       mrp: val('p-mrp'), selling_price: val('p-sell'), b2b_price: val('p-b2b'), moq: val('p-moq'), gst_rate: val('p-gst'), hsn: val('p-hsn'),
       stock: val('p-stock'), stock_qty: val('p-sqty'), lead_time: val('p-lead'), bulk_enquiry: $('#p-bulk').checked, customization: $('#p-cust').checked,

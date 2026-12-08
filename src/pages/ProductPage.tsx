@@ -138,7 +138,7 @@ export function ProductPage({ p }: { p: Product }) {
 
 /* ---------------------------------------------------------------- gallery */
 function Gallery({ p }: { p: Product }) {
-  const pics = [p.image, ...((p as Product & { images?: string[] }).images || [])].filter((x): x is string => Boolean(x))
+  const pics = [p.image, ...(p.images || [])].filter((x): x is string => Boolean(x))
   const [i, setI] = useState(0)
   if (!pics.length) return <div className="grid aspect-square place-items-center rounded-[28px] bg-smoke text-sm text-graphite">Photo coming soon</div>
   return (
