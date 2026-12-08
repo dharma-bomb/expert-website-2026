@@ -96,7 +96,7 @@ type Style = { reveal: 'wipe' | 'iris' | 'peel' | 'scan' | 'blinds' | 'dissolve'
 const V = (rx = 0, ry = 0, rz = 0, s = 1, y = 0): View => ({ rx, ry, rz, s, y })
 const STYLES: Style[] = [
   { reveal: 'wipe', from: V(0, -22, 0, 0.88), to: V(0, 0, 0, 1.02), origin: '50% 50%' },          // screen printing: squeegee sweep, swings in from the side
-  { reveal: 'iris', from: V(0, 0, 0, 1), to: V(0, 0, 0, 1.55), origin: '50% 42%' },              // embroidery: stitched circle grows while we zoom in on the logo
+  { reveal: 'iris', from: V(0, 0, 0, 1), to: V(0, 0, 0, 1.6), origin: '65% 32%' },              // embroidery: stitched circle grows while we zoom in on the logo
   { reveal: 'peel', from: V(16, 0, -4, 0.9), to: V(0, 0, 0, 1), origin: '50% 60%' },              // DTF: film peels diagonally, tilts up flat
   { reveal: 'scan', from: V(0, 24, 0, 0.9), to: V(0, -8, 0, 1.05), origin: '50% 50%' },           // UV: light bar scans down, product turns
   { reveal: 'blinds', from: V(0, 0, 0, 1.4), to: V(0, 0, 0, 1), origin: '50% 42%' },              // laser: engraved in lines while pulling back
@@ -107,11 +107,46 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
+/** Simple original drawings of the machine that does the branding: screen + squeegee, embroidery head, UV print head, laser head. */
+function Tool({ kind }: { kind: Style['reveal'] }) {
+  if (kind === 'wipe') return (
+    <>
+      <div data-r="mesh" className="absolute inset-[3%] rounded-md border-[10px] border-[#3b3b40]/90" style={{ background: 'repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 7px),repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,transparent 1px 7px)', boxShadow: '0 10px 30px rgba(0,0,0,.25)' }} />
+      <div data-r="sq" className="absolute bottom-[5%] top-[5%] -ml-4 w-8">
+        <div className="absolute inset-y-0 left-0 w-2.5 rounded bg-[#1f1f23] shadow-lg" />
+        <div className="absolute inset-y-1 left-2 w-2 rounded-r bg-orange" />
+        <div className="absolute inset-y-3 -left-2 w-1.5 rounded bg-[#55555c]" />
+      </div>
+    </>
+  )
+  if (kind === 'iris') return (
+    <svg data-r="head" viewBox="0 0 90 150" width="90" height="150" className="absolute left-0 top-0" style={{ filter: 'drop-shadow(0 8px 8px rgba(0,0,0,.3))' }}>
+      <rect x="8" y="0" width="74" height="48" rx="10" fill="#2b2b30" /><rect x="20" y="12" width="48" height="8" rx="4" fill="#ff6b2c" /><circle cx="68" cy="34" r="5" fill="#9aa0a6" />
+      <g data-r="nd"><rect x="39" y="48" width="12" height="46" rx="3" fill="#8b8b93" /><rect x="44" y="94" width="2.5" height="36" fill="#e4e4ea" /><path d="M45 18 L45 124" stroke="#ff6b2c" strokeWidth="1.5" /></g>
+      <path d="M28 120 h34 l-4 10 h-26z" fill="#55555c" />
+    </svg>
+  )
+  if (kind === 'scan') return (
+    <div data-r="rail" className="absolute left-0 right-0 h-2.5 bg-[#2b2b30]/90">
+      <div data-r="head" className="absolute -top-6 -ml-9 h-12 w-[72px] rounded-xl bg-[#2b2b30] shadow-xl"><span className="absolute inset-x-2 bottom-1 h-1.5 rounded bg-[#a078ff]" /><span className="absolute inset-x-1 -bottom-3 h-4 rounded-full bg-[#a078ff]/70 blur-[5px]" /></div>
+    </div>
+  )
+  if (kind === 'blinds') return (
+    <>
+      <div data-r="rail" className="absolute left-0 right-0 h-1.5 bg-[#2b2b30]/80">
+        <div data-r="head" className="absolute -top-9 -ml-7 h-9 w-14 rounded-lg bg-[#2b2b30] shadow-xl"><span className="absolute bottom-1 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#ff3b30]" /><span className="absolute left-1/2 top-full h-7 w-0.5 -translate-x-1/2 bg-[#ff3b30] shadow-[0_0_10px_3px_rgba(255,59,48,.7)]" /></div>
+      </div>
+    </>
+  )
+  return null
+}
+
 function CustomizationScroll() {
   const root = useRef<HTMLElement>(null)
   const slides = useRef<(HTMLDivElement | null)[]>([])
   const brandedBox = useRef<(HTMLDivElement | null)[]>([])
   const fx = useRef<(HTMLDivElement | null)[]>([])
+  const tools = useRef<(HTMLDivElement | null)[]>([])
   const tagBranded = useRef<HTMLSpanElement>(null)
   const tagBlank = useRef<HTMLSpanElement>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -151,11 +186,25 @@ function CustomizationScroll() {
         ;(bx.style as CSSStyleDeclaration & { webkitMaskImage: string }).webkitMaskImage = ''; bx.style.maskImage = ''
         f.style.opacity = '0'
         if (st.reveal === 'wipe') { bx.style.clipPath = `inset(0 ${100 - r * 100}% 0 0)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};left:${r * 100}%;top:0;bottom:0;width:6px;margin-left:-3px;background:linear-gradient(#fff,#ff6b2c,#fff);box-shadow:0 0 24px 6px rgba(255,107,44,.55)` }
-        if (st.reveal === 'iris') { bx.style.clipPath = `circle(${r * 78}% at 50% 42%)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};left:50%;top:42%;width:${r * 156}%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:9999px;border:3px dashed rgba(255,255,255,.9);filter:drop-shadow(0 0 8px rgba(0,0,0,.4))` }
+        if (st.reveal === 'iris') { bx.style.clipPath = `circle(${r * 100}% at 65% 32%)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};left:65%;top:32%;width:${r * 224}%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:9999px;border:3px dashed rgba(255,255,255,.9);filter:drop-shadow(0 0 8px rgba(0,0,0,.4))` }
         if (st.reveal === 'peel') { const q = r * 200; bx.style.clipPath = `polygon(0 0, ${q}% 0, ${q - 100}% 100%, 0 100%)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};inset:0;background:linear-gradient(115deg,transparent ${q - 4}%,rgba(255,255,255,.9) ${q - 1}%,transparent ${q + 3}%)` }
-        if (st.reveal === 'scan') { bx.style.clipPath = `inset(0 0 ${100 - r * 100}% 0)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};left:0;right:0;top:${r * 100}%;height:70px;margin-top:-35px;background:linear-gradient(transparent,rgba(160,120,255,.55),rgba(255,255,255,.95),rgba(160,120,255,.55),transparent);filter:blur(2px)` }
-        if (st.reveal === 'blinds') { const m = `repeating-linear-gradient(to bottom,#000 0,#000 ${r * 12}px,transparent ${r * 12}px,transparent 12px)`; ;(bx.style as CSSStyleDeclaration & { webkitMaskImage: string }).webkitMaskImage = m; bx.style.maskImage = m; f.style.cssText = `opacity:${r > 0 && r < 1 ? 0.9 : 0};inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,60,40,.35),transparent 45%);mix-blend-mode:screen` }
+        if (st.reveal === 'scan') { bx.style.clipPath = `inset(${100 - r * 100}% 0 0 0)`; f.style.cssText = `opacity:${r > 0 && r < 1 ? 1 : 0};left:0;right:0;top:${100 - r * 100}%;height:90px;margin-top:-10px;background:linear-gradient(rgba(160,120,255,.0),rgba(160,120,255,.5));filter:blur(3px)` }
+        if (st.reveal === 'blinds') { const duty = 5 + r * 7; const m = `repeating-linear-gradient(to bottom,#000 0,#000 ${duty}px,transparent ${duty}px,transparent 12px)`; bx.style.clipPath = `inset(0 0 ${100 - r * 100}% 0)`; ;(bx.style as CSSStyleDeclaration & { webkitMaskImage: string }).webkitMaskImage = r > 0.97 ? '' : m; bx.style.maskImage = r > 0.97 ? '' : m; f.style.cssText = `opacity:${r > 0 && r < 1 ? 0.9 : 0};left:0;right:0;top:${r * 100}%;height:3px;background:rgba(255,70,50,.9);box-shadow:0 0 14px 4px rgba(255,70,50,.6)` }
         if (st.reveal === 'dissolve') { bx.style.opacity = String(r); bx.style.filter = `blur(${(1 - r) * 16}px) saturate(${0.6 + r * 0.4})` }
+        const tl = tools.current[i]
+        if (tl) {
+          const on = smooth(0, 0.04, r) * (1 - smooth(0.96, 1, r))
+          tl.style.opacity = String(visible * on)
+          const q = (k: string) => tl.querySelector<HTMLElement>(`[data-r="${k}"]`)
+          if (st.reveal === 'wipe') { const sq = q('sq'), mesh = q('mesh'); if (sq) sq.style.left = `${r * 100}%`; if (mesh) mesh.style.transform = `translateY(${Math.sin(r * 9) * 0}px)` }
+          if (st.reveal === 'iris') {
+            const hd = q('head'), nd = q('nd'), th = r * 7 * Math.PI, rad = (1 - r) * 16 + 2, ry = (1 - r) * 14 + 2
+            if (hd) hd.style.transform = `translate(calc(${65 + Math.cos(th) * rad}cqw - 45px), calc(${32 + Math.sin(th) * ry}cqh - 130px))`
+            if (nd) nd.style.transform = `translateY(${Math.abs(Math.sin(r * 160)) * 14 - 14}px)`
+          }
+          if (st.reveal === 'scan') { const rl = q('rail'), hd = q('head'); if (rl) rl.style.top = `${100 - r * 100}%`; if (hd) hd.style.left = `${50 + Math.sin(r * 38) * 38}%` }
+          if (st.reveal === 'blinds') { const rl = q('rail'), hd = q('head'); if (rl) rl.style.top = `${r * 100}%`; if (hd) hd.style.left = `${50 + Math.sin(r * 46) * 40}%` }
+        }
       })
     }
     const ctx = gsap.context(() => {
@@ -208,6 +257,7 @@ function CustomizationScroll() {
                     <img src={x.branded} alt={`${x.name}: branded product`} className="absolute inset-0 size-full object-cover" loading="eager" decoding="async" draggable={false} />
                   </div>
                   <div ref={(n) => { fx.current[i] = n }} className="pointer-events-none absolute" style={{ opacity: 0 }} />
+                  <div ref={(n) => { tools.current[i] = n }} className="pointer-events-none absolute inset-0" style={{ opacity: 0, containerType: 'size' }} aria-hidden><Tool kind={STYLES[i].reveal} /></div>
                 </div>
               ))}
               <span ref={tagBranded} className="absolute left-4 top-4 z-10 rounded-full bg-orange-dark px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-opacity" style={{ opacity: 0.25 }}>Branded</span>
