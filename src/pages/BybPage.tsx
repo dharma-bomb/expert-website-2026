@@ -296,8 +296,16 @@ export function BybPage() {
           </ol>
         </div>
 
+        {/* filters: set what you need first */}
+        <div className="mt-12">
+          <p className="shell mb-1 text-center text-sm font-semibold uppercase tracking-[0.16em] text-orange">Start here</p>
+          <h2 className="display h-sm text-center">Tell us what you need</h2>
+          <p className="shell mx-auto mt-2 max-w-2xl text-center text-graphite">Set your budget and preferences. They narrow the products you see in step 2.</p>
+          <FilterPanel f={f} set={set} opts={opts} boxes={boxes} setBoxes={setBoxes} open={showF} setOpen={setShowF} count={list.length} total={pool.length} clear={() => setF(NO_FILTERS)} />
+        </div>
+
         {/* 1 · box */}
-        <div id="byb-box" className="mt-16 scroll-mt-24">
+        <div id="byb-box" className="mt-20 scroll-mt-24">
           <Head n={1} title="Choose your box" text="Slide through the boxes and tap the round button on the one you want." />
           <div className="mt-8"><Stage items={boxList} keyOf={(b) => b.id} index={boxAt} setIndex={setBoxAt} mode="flow" label="Boxes" render={(b, c) => (
             <GCard image={b.image} title={b.name} sub={b.colour || undefined} text={b.description} selected={box === b.id}
@@ -310,7 +318,6 @@ export function BybPage() {
         {/* 2 · products */}
         <div id="byb-products" className="mt-20 scroll-mt-24">
           <Head n={2} title="Fill it with products" text="Slide through our catalogue and add what goes in the box. Use + and − for how many of each." />
-          <FilterPanel f={f} set={set} opts={opts} boxes={boxes} setBoxes={setBoxes} open={showF} setOpen={setShowF} count={list.length} total={pool.length} clear={() => setF(NO_FILTERS)} />
           <div className="mt-6">
             {list.length === 0 ? <p className="text-center text-graphite">No products match these filters. Try widening your budget or clearing a filter.</p> : (
               <Stage items={list} keyOf={(p) => p.sku} index={Math.min(prodAt, list.length - 1)} setIndex={setProdAt} mode="flow" label="Products" render={(p: Product, c) => {
