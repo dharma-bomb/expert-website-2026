@@ -55,6 +55,6 @@ export const nav: NavItem[] = [
       ...collections.map((c) => ({ label: c.name, href: `/products/?collection=${c.slug}`, blurb: c.blurb })),
     ],
   },
-  { label: 'BYB', href: '/byb/' },
+  { label: 'Build Your Box', href: '/byb/' },
   { label: 'Contact', href: '#contact' },
 ]

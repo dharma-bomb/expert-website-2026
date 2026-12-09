@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowDown, Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import { Shell } from '../components/layout/Shell'
 import { SmartImage } from '../components/ui'
-import { categories, formatINR, lowestPrice, products, type Product } from '../catalog/catalog'
+import { collections, formatINR, lowestPrice, products, slugify, type Product } from '../catalog/catalog'
 import { quoteList } from '../catalog/quoteList'
 import { img } from '../content/content'
 import { bybBranding, bybCopy, defaultBoxes, defaultCards, loadByb, type BybItem } from '../content/byb'
@@ -104,6 +104,116 @@ function DownArrow({ to, ready, label }: { to: string; ready: boolean; label: st
 const priceText = (it: BybItem) => (it.price == null ? 'On request' : formatINR(it.price)!)
 const leadText = (n: number | null) => (n == null ? 'On request' : `${n} days`)
 
+/* ---------- filters: budget, product type, category, occasion, colour, branding, MOQ, lead time, sort ---------- */
+type Filters = { q: string; budget: [number, number | null]; category: string; sub: string; type: string; occasion: string; collection: string; colours: string[]; branding: string; eco: boolean; sample: boolean; custom: boolean; best: boolean; fresh: boolean; maxLead: number | null; sort: string }
+const NO_FILTERS: Filters = { q: '', budget: [0, null], category: '', sub: '', type: '', occasion: '', collection: '', colours: [], branding: '', eco: false, sample: false, custom: false, best: false, fresh: false, maxLead: null, sort: 'recommended' }
+const BUDGETS: [string, number, number | null][] = [['Under ₹250', 0, 250], ['₹250 – 500', 250, 500], ['₹500 – 1,000', 500, 1000], ['₹1,000 – 2,500', 1000, 2500], ['Above ₹2,500', 2500, null]]
+const LEADS: [string, number][] = [['Within 7 days', 7], ['Within 15 days', 15], ['Within 30 days', 30]]
+const uniq = (a: (string | null | undefined)[]) => [...new Set(a.filter((x): x is string => !!x && !!x.trim()))].sort((x, y) => x.localeCompare(y))
+const leadDays = (p: Product) => { const t = p.price_tiers.map((x) => x.lead_time_days).filter((x): x is number => x != null); return t.length ? Math.min(...t) : (p.production_lt_days ?? null) }
+function optionsOf(pool: Product[]) {
+  return {
+    categories: uniq(pool.map((p) => p.category)), subs: (cat: string) => uniq(pool.filter((p) => !cat || p.category === cat).map((p) => p.subcategory)),
+    types: uniq(pool.map((p) => p.product_type)), occasions: uniq(pool.flatMap((p) => p.occasions)),
+    collections: collections.filter((c) => pool.some((p) => (p.collections || []).includes(c.slug))),
+    colours: uniq(pool.flatMap((p) => p.colours)).slice(0, 14), branding: uniq(pool.flatMap((p) => p.branding_methods)),
+  }
+}
+function applyFilters(pool: Product[], f: Filters, boxes: number) {
+  const q = f.q.trim().toLowerCase()
+  const out = pool.filter((p) => {
+    const pr = lowestPrice(p)
+    if (q && !`${p.name} ${p.sku} ${p.category || ''} ${p.subcategory || ''} ${(p.tags || []).join(' ')}`.toLowerCase().includes(q)) return false
+    if (f.category && p.category !== f.category) return false
+    if (f.sub && p.subcategory !== f.sub) return false
+    if (f.type && p.product_type !== f.type) return false
+    if (f.occasion && !p.occasions.some((o) => slugify(o) === slugify(f.occasion))) return false
+    if (f.collection && !(p.collections || []).includes(f.collection)) return false
+    if (f.colours.length && !f.colours.some((c) => p.colours.includes(c))) return false
+    if (f.branding && !p.branding_methods.includes(f.branding)) return false
+    if (f.eco && !p.eco) return false
+    if (f.sample && !p.sample_available) return false
+    if (f.custom && p.customization === false) return false
+    if (f.best && !p.best_seller) return false
+    if (f.fresh && !p.new_arrival) return false
+    if (f.budget[0] > 0 || f.budget[1] != null) { if (pr == null || pr < f.budget[0] || (f.budget[1] != null && pr > f.budget[1])) return false }
+    if (p.moq != null && p.moq > boxes) return false
+    if (f.maxLead != null) { const l = leadDays(p); if (l == null || l > f.maxLead) return false }
+    return true
+  })
+  const price = (p: Product) => lowestPrice(p) ?? Infinity
+  if (f.sort === 'low') out.sort((a, b) => price(a) - price(b))
+  else if (f.sort === 'high') out.sort((a, b) => (lowestPrice(b) ?? -1) - (lowestPrice(a) ?? -1))
+  else if (f.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name))
+  else if (f.sort === 'popular') out.sort((a, b) => Number(!!b.best_seller) - Number(!!a.best_seller))
+  return out.slice(0, 80)
+}
+const Sel = ({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) => (
+  <label className="block text-xs font-semibold text-graphite">{label}
+    <select className="field mt-1 !py-2 text-sm font-normal text-ink" value={value} onChange={(e) => onChange(e.target.value)}>{children}</select>
+  </label>
+)
+const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-9 rounded-full border px-3.5 text-sm font-medium transition-colors ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink'}`}>{children}</button>
+)
+function FilterPanel({ f, set, opts, boxes, setBoxes, open, setOpen, count, total, clear }: { f: Filters; set: (p: Partial<Filters>) => void; opts: ReturnType<typeof optionsOf>; boxes: number; setBoxes: (n: number) => void; open: boolean; setOpen: (b: boolean) => void; count: number; total: number; clear: () => void }) {
+  const active = [f.q, f.category, f.sub, f.type, f.occasion, f.collection, f.branding].filter(Boolean).length + f.colours.length + [f.eco, f.sample, f.custom, f.best, f.fresh].filter(Boolean).length + (f.budget[0] > 0 || f.budget[1] != null ? 1 : 0) + (f.maxLead != null ? 1 : 0)
+  const budgetKey = `${f.budget[0]}-${f.budget[1]}`
+  return (
+    <div className="shell mt-6">
+      <div className="rounded-[28px] border border-line bg-white p-5 shadow-sm md:p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <input className="field !py-2 min-w-0 flex-1 sm:max-w-sm" placeholder="Search products, e.g. bottle, diary, hamper" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search products" />
+          <Sel label="" value={f.sort} onChange={(v) => set({ sort: v })}>
+            <option value="recommended">Sort: Recommended</option><option value="popular">Best sellers first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option>
+          </Sel>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-h-10 rounded-full border border-ink px-5 text-sm font-semibold">{open ? 'Hide filters' : 'Show filters'}{active ? ` (${active})` : ''}</button>
+        </div>
+        {open && (
+          <div className="mt-5 space-y-5">
+            <div>
+              <p className="text-xs font-semibold text-graphite">Budget per product (excl. GST)</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Chip on={budgetKey === '0-null'} onClick={() => set({ budget: [0, null] })}>Any</Chip>
+                {BUDGETS.map(([l, a, b]) => <Chip key={l} on={budgetKey === `${a}-${b}`} onClick={() => set({ budget: [a, b] })}>{l}</Chip>)}
+                <span className="ml-2 inline-flex items-center gap-1 text-sm text-graphite">₹<input type="number" min={0} aria-label="Minimum budget" className="field !w-24 !py-1.5 text-sm" placeholder="Min" value={f.budget[0] || ''} onChange={(e) => set({ budget: [Math.max(0, Number(e.target.value) || 0), f.budget[1]] })} />to<input type="number" min={0} aria-label="Maximum budget" className="field !w-24 !py-1.5 text-sm" placeholder="Max" value={f.budget[1] ?? ''} onChange={(e) => set({ budget: [f.budget[0], e.target.value ? Number(e.target.value) : null] })} /></span>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Sel label="Category" value={f.category} onChange={(v) => set({ category: v, sub: '' })}><option value="">All categories</option>{opts.categories.map((c) => <option key={c}>{c}</option>)}</Sel>
+              <Sel label="Sub-category" value={f.sub} onChange={(v) => set({ sub: v })}><option value="">All sub-categories</option>{opts.subs(f.category).map((c) => <option key={c}>{c}</option>)}</Sel>
+              <Sel label="Product type" value={f.type} onChange={(v) => set({ type: v })}><option value="">All types</option>{opts.types.map((c) => <option key={c}>{c}</option>)}</Sel>
+              <Sel label="Occasion" value={f.occasion} onChange={(v) => set({ occasion: v })}><option value="">Any occasion</option>{opts.occasions.map((c) => <option key={c}>{c}</option>)}</Sel>
+              <Sel label="Collection" value={f.collection} onChange={(v) => set({ collection: v })}><option value="">All collections</option>{opts.collections.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Sel>
+              <Sel label="Branding method" value={f.branding} onChange={(v) => set({ branding: v })}><option value="">Any method</option>{opts.branding.map((c) => <option key={c}>{c}</option>)}</Sel>
+              <Sel label="Delivery time" value={f.maxLead == null ? '' : String(f.maxLead)} onChange={(v) => set({ maxLead: v ? Number(v) : null })}><option value="">Any</option>{LEADS.map(([l, n]) => <option key={n} value={n}>{l}</option>)}</Sel>
+              <label className="block text-xs font-semibold text-graphite">Number of boxes you need
+                <input type="number" min={1} className="field mt-1 !py-2 text-sm font-normal text-ink" value={boxes} onChange={(e) => setBoxes(Math.max(1, Number(e.target.value) || 1))} />
+                <span className="mt-1 block text-[11px] font-normal">Hides products whose MOQ is higher.</span>
+              </label>
+            </div>
+            {opts.colours.length > 0 && (
+              <div><p className="text-xs font-semibold text-graphite">Colour</p>
+                <div className="mt-2 flex flex-wrap gap-2">{opts.colours.map((c) => <Chip key={c} on={f.colours.includes(c)} onClick={() => set({ colours: f.colours.includes(c) ? f.colours.filter((x) => x !== c) : [...f.colours, c] })}>{c}</Chip>)}</div></div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Chip on={f.eco} onClick={() => set({ eco: !f.eco })}>Eco-friendly</Chip>
+              <Chip on={f.custom} onClick={() => set({ custom: !f.custom })}>Can be customised</Chip>
+              <Chip on={f.sample} onClick={() => set({ sample: !f.sample })}>Sample available</Chip>
+              <Chip on={f.best} onClick={() => set({ best: !f.best })}>Best sellers</Chip>
+              <Chip on={f.fresh} onClick={() => set({ fresh: !f.fresh })}>New arrivals</Chip>
+            </div>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+          <span className="text-graphite" aria-live="polite"><b className="text-ink">{count}</b> of {total} products</span>
+          {active > 0 && <button type="button" onClick={clear} className="font-semibold text-orange-dark underline">Clear all filters</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Head({ n, title, text }: { n: number; title: string; text: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
@@ -122,13 +232,15 @@ export function BybPage() {
   const [box, setBox] = useState<string | null>(null)
   const [prodAt, setProdAt] = useState(0)
   const [picked, setPicked] = useState<Record<string, number>>({})
-  const [cat, setCat] = useState('')
-  const [q, setQ] = useState('')
+  const [f, setF] = useState<Filters>(NO_FILTERS)
+  const [showF, setShowF] = useState(true)
+  const set = (patch: Partial<Filters>) => setF((s) => ({ ...s, ...patch }))
   const [cardAt, setCardAt] = useState(0)
   const [card, setCard] = useState<string | null>(null)   // null = not decided, 'none' = no card
   const [message, setMessage] = useState('')
   const [brand, setBrand] = useState<string[]>(['Logo on the box'])
   const [boxes, setBoxes] = useState(50)
+  const [budgetBox, setBudgetBox] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
   const loaded = useRef(false)
 
@@ -144,8 +256,10 @@ export function BybPage() {
     })
   }, [])
 
-  const list = useMemo(() => products.filter((p) => (!allowed || allowed.includes(p.sku.toUpperCase())) && (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q.toLowerCase()))).slice(0, 60), [cat, q, allowed])
-  useEffect(() => { setProdAt(0) }, [cat, q])
+  const pool = useMemo(() => products.filter((p) => !allowed || allowed.includes(p.sku.toUpperCase())), [allowed])
+  const opts = useMemo(() => optionsOf(pool), [pool])
+  const list = useMemo(() => applyFilters(pool, f, boxes), [pool, f, boxes])
+  useEffect(() => { setProdAt(0) }, [f])
   const chosen = products.filter((p) => picked[p.sku])
   const perBox = chosen.reduce((s, p) => s + picked[p.sku] * (lowestPrice(p) ?? 0), 0)
   const unpriced = chosen.some((p) => lowestPrice(p) == null)
@@ -196,14 +310,9 @@ export function BybPage() {
         {/* 2 · products */}
         <div id="byb-products" className="mt-20 scroll-mt-24">
           <Head n={2} title="Fill it with products" text="Slide through our catalogue and add what goes in the box. Use + and − for how many of each." />
-          <div className="shell mt-6 flex flex-wrap justify-center gap-3">
-            <input className="field !py-2 sm:w-64" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
-            <select className="field !py-2 sm:w-56" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-              <option value="">All categories</option>{categories.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
+          <FilterPanel f={f} set={set} opts={opts} boxes={boxes} setBoxes={setBoxes} open={showF} setOpen={setShowF} count={list.length} total={pool.length} clear={() => setF(NO_FILTERS)} />
           <div className="mt-6">
-            {list.length === 0 ? <p className="text-center text-graphite">No products match. Try another search.</p> : (
+            {list.length === 0 ? <p className="text-center text-graphite">No products match these filters. Try widening your budget or clearing a filter.</p> : (
               <Stage items={list} keyOf={(p) => p.sku} index={Math.min(prodAt, list.length - 1)} setIndex={setProdAt} mode="flow" label="Products" render={(p: Product, c) => {
                 const n = picked[p.sku] || 0
                 const lead = p.lead_time || (p.price_tiers.find((t) => t.lead_time_days != null)?.lead_time_days != null ? `${p.price_tiers.find((t) => t.lead_time_days != null)!.lead_time_days} days` : 'On request')
@@ -277,6 +386,12 @@ export function BybPage() {
                 <div><dt className="text-graphite">Card</dt><dd className="font-semibold">{card == null ? <span className="font-normal text-graphite">Not chosen yet</span> : cardName}</dd></div>
                 {chosen.length > 0 && boxItem && <div><dt className="text-graphite">Estimated per box</dt><dd className="font-semibold">{allPriced ? `${formatINR(perBoxAll)} + GST` : `${formatINR(perBoxAll)} + GST, plus items on request`}</dd></div>}
               </dl>
+              <label className="mt-4 block text-xs font-semibold text-graphite">Your budget per box (₹, optional)
+                <input type="number" min={0} className="field mt-1 !py-2 text-sm font-normal text-ink" value={budgetBox ?? ''} onChange={(e) => setBudgetBox(e.target.value ? Number(e.target.value) : null)} />
+              </label>
+              {budgetBox != null && chosen.length > 0 && boxItem && (
+                <p className={`mt-2 text-sm font-semibold ${perBoxAll <= budgetBox ? 'text-[#166534]' : 'text-[#b42318]'}`}>{perBoxAll <= budgetBox ? `${formatINR(budgetBox - perBoxAll)} left in budget` : `${formatINR(perBoxAll - budgetBox)} over budget`}</p>
+              )}
               <p className="mt-4 text-xs text-graphite">Branding and packing are quoted by our team. Prices exclude GST. This is a request, not an order.</p>
             </aside>
           </div>
