@@ -221,11 +221,13 @@ function CustomizationScroll() {
   const m = methods[idx]
   return (
     <section ref={root} id="customization" className="relative bg-white" aria-labelledby="custom-title">
-      <div className="shell flex min-h-screen flex-col justify-center py-24 md:py-28">
-        <p className="eyebrow mb-3">{C.branding.eyebrow}</p>
-        <Headline id="custom-title" text={C.branding.title} highlight={words(C.branding.highlight)} className="h-md" />
-        <div className="mt-6 grid items-center gap-6 lg:mt-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-14">
-          <div className="order-2 lg:order-1">
+      <div className="shell flex min-h-screen flex-col justify-center pb-10 pt-24 md:pt-28">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto] lg:gap-x-14 lg:gap-y-6">
+          <div className="lg:col-start-1 lg:row-start-1">
+            <p className="eyebrow mb-3">{C.branding.eyebrow}</p>
+            <Headline id="custom-title" text={C.branding.title} highlight={words(C.branding.highlight)} className="h-md" />
+          </div>
+          <div className="order-3 lg:order-none lg:col-start-1 lg:row-start-2">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange">{phase === 0 ? 'Blank product' : phase === 1 ? 'Adding your brand…' : 'Your brand, applied'}</p>
             <ol aria-label="Branding methods" className="hidden lg:block">
               {methods.map((x, i) => (
@@ -248,8 +250,8 @@ function CustomizationScroll() {
             <div className="mt-5 hidden h-1 overflow-hidden rounded-full bg-line lg:block" aria-hidden><div ref={bar} className="h-full origin-left bg-orange" style={{ transform: 'scaleX(0)' }} /></div>
             <p className="mt-3 text-xs text-mist">{compact ? 'Keep scrolling' : 'Keep scrolling to see each branding method'}</p>
           </div>
-          <div className="order-1 lg:order-2">
-            <div className="relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-3xl bg-smoke" style={{ width: 'min(100%, 520px, calc(62vh * 0.8))' }}>
+          <div className="order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+            <div className="relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-3xl bg-smoke" style={{ width: 'min(100%, 520px, calc(68vh * 0.8))' }}>
               {methods.map((x, i) => (
                 <div key={x.key} ref={(n) => { slides.current[i] = n }} className="absolute inset-0 will-change-transform" style={{ opacity: i === 0 ? 1 : 0, visibility: i === 0 ? 'visible' : 'hidden' }} aria-hidden={i !== idx}>
                   <img src={x.blank} alt={`${x.name}: blank product`} className="absolute inset-0 size-full object-cover" loading="eager" decoding="async" draggable={false} />
