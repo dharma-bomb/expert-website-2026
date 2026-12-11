@@ -18,25 +18,25 @@
     {
       "id": "step-03",
       "title": "We arrange the best options",
-      "text": "Curated product choices that match your request and budget.",
+      "text": "We shortlist products that match your needs and budget.",
       "icon": "grid"
     },
     {
       "id": "step-04",
       "title": "We brand it",
-      "text": "Your logo applied with the right technique for each product.",
+      "text": "We apply your logo using the right technique for each product.",
       "icon": "stamp"
     },
     {
       "id": "step-05",
       "title": "We pack it",
-      "text": "Quality-checked and packed with care, ready to impress.",
+      "text": "Every item is quality-checked and packed with care, ready to impress.",
       "icon": "box"
     },
     {
       "id": "step-06",
-      "title": "We deliver at your doorstep",
-      "text": "Delivered on time — to your office or each recipient.",
+      "title": "We deliver to your doorstep",
+      "text": "Delivered on time, to your office or to each recipient.",
       "icon": "truck"
     }
   ]
