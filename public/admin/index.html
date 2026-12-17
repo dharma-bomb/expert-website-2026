@@ -629,7 +629,12 @@ async function renderProducts() {
     try { S.products = await api('api_products') } catch (e) { $('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return }
   }
   const q = (S.pq || '').toLowerCase();
-  const list = S.products.filter((p) => !q || [p.name, p.sku, p.category, csv(p.collections)].join(' ').toLowerCase().includes(q));
+  const catOf = (p) => p.category || 'No category';
+  const matches = S.products.filter((p) => !q || [p.name, p.sku, p.category, csv(p.collections)].join(' ').toLowerCase().includes(q));
+  const cats = [...new Set(S.products.map(catOf))].sort((a, b) => (a === 'No category') - (b === 'No category') || a.localeCompare(b));
+  const pcat = cats.includes(S.pcat) ? S.pcat : '';
+  const list = matches.filter((p) => !pcat || catOf(p) === pcat);
+  const groups = (pcat ? [pcat] : cats).map((c) => [c, list.filter((p) => catOf(p) === c)]).filter(([, a]) => a.length);
   const colName = (c) => (COLLECTIONS.concat(SOLUTIONS).find((x) => x[0] === c) || [c, c])[1];
   $('#view').innerHTML = `
     <h1>Products</h1>
@@ -637,17 +642,19 @@ async function renderProducts() {
       Leave anything you don't know <b>empty</b>: the website then says "on request" and never guesses. Prices are ₹ per unit, <b>excluding GST</b>.</p>
     <div class="toolbar" style="display:flex;gap:10px;margin:14px 0"><input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq || '')}" style="min-width:260px">
       <button class="btn" id="padd">+ Add product</button><button class="btn ghost" id="pbulk">Bulk upload (Excel)</button></div>
+    ${S.products.length ? `<div class="tabs" id="pcats" style="flex-wrap:wrap"><button data-c="" class="${pcat ? '' : 'on'}">All (${matches.length})</button>${cats.map((c) => `<button data-c="${esc(c)}" class="${pcat === c ? 'on' : ''}">${esc(c)} (${matches.filter((p) => catOf(p) === c).length})</button>`).join('')}</div>` : ''}
     ${S.products.length ? `<table><thead><tr><th></th><th>Product</th><th class="hide-m">Category</th><th class="hide-m">Collections</th><th>MOQ</th><th>Price</th><th>Status</th><th class="hide-m">Landing page</th></tr></thead><tbody>
-      ${list.map((p) => `<tr data-sku="${esc(p.sku)}" style="cursor:pointer" class="${p.visible ? '' : 'off'}">
+      ${groups.map(([c, arr]) => (pcat ? '' : `<tr class="grp"><td colspan="8" style="background:#f4f1f7;font-weight:700;padding:10px 14px">${esc(c)} <span class="muted small">· ${arr.length} product${arr.length > 1 ? 's' : ''}</span></td></tr>`) + arr.map((p) => `<tr data-sku="${esc(p.sku)}" style="cursor:pointer" class="${p.visible ? '' : 'off'}">
         <td>${p.image ? `<img class="pthumb" src="${esc(imgSrc(p.image))}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="pthumb"></div>'}</td>
         <td><b>${esc(p.name)}</b><div class="small muted">${esc(p.sku)}</div></td>
         <td class="hide-m">${esc(p.category || '—')}</td><td class="hide-m small">${esc((p.collections || []).map(colName).join(', ') || '—')}</td>
         <td>${p.moq == null ? '<span class="muted">On request</span>' : esc(p.moq)}</td><td>${esc(priceOf(p))}</td>
         <td>${p.visible ? '<span class="pill Won">Active</span>' : `<span class="pill">${esc(p.status === 'Draft' ? 'Draft' : 'Inactive')}</span>`}</td>
-        <td class="hide-m">${p.featured ? '<span class="pill Won">★ Featured</span>' : '<span class="muted">—</span>'}</td></tr>`).join('')}
+        <td class="hide-m">${p.featured ? '<span class="pill Won">★ Featured</span>' : '<span class="muted">—</span>'}</td></tr>`).join('')).join('')}
       </tbody></table>`
       : `<div class="empty">No products yet. Click <b>+ Add product</b>.<br><span class="small">Until you add the first one, the website shows its 8 sample products.</span></div>`}`;
   $('#pq').oninput = (e) => { S.pq = e.target.value; const pos = e.target.selectionStart; renderProducts().then(() => { const el = $('#pq'); el.focus(); el.setSelectionRange(pos, pos) }) };
+  const pc = $('#pcats'); if (pc) pc.onclick = (e) => { const b = e.target.closest('button'); if (b) { S.pcat = b.dataset.c; renderProducts() } };
   $('#padd').onclick = () => editProduct(null);
   $('#pbulk').onclick = bulkUpload;
   $('#view').querySelectorAll('tr[data-sku]').forEach((tr) => tr.onclick = () => editProduct(S.products.find((p) => p.sku === tr.dataset.sku)));
