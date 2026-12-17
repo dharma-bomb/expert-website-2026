@@ -143,6 +143,7 @@ const API = {
   content: function () { return api_content(); },
   saveContent: function (changes) { return api_saveContent(changes); },
   uploadImage: function (file) { return api_uploadImage(file); },
+  importImageUrls: function (urls) { return api_importImageUrls(urls); },
   byb: function () { return api_byb(); },
   saveByb: function (x) { return api_saveByb(x); },
   deleteByb: function (id) { return api_deleteByb(id); },
@@ -492,6 +493,25 @@ function api_uploadImage(file) {
   try { df.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
   catch (e) { throw new Error('Saved to Drive, but your Google Workspace does not allow "anyone with the link" sharing, so the website cannot show it. Ask your Workspace admin to allow link sharing.'); }
   return { url: 'https://drive.google.com/file/d/' + df.getId() + '/view', preview: 'https://lh3.googleusercontent.com/d/' + df.getId() + '=w800' };
+}
+
+/* Copies public images (Expert Internal /img/ links) into the Drive images folder; returns the new links in the same order. */
+function api_importImageUrls(urls) {
+  require_();
+  const out = [];
+  (urls || []).slice(0, 12).forEach(function (u) {
+    u = String(u || '').trim();
+    if (!/^https:\/\/expertinternal\.in\/img\//.test(u)) { out.push(u); return; }
+    const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('Could not download ' + u);
+    const b = r.getBlob();
+    if (!/^image\//.test(b.getContentType())) throw new Error('Not an image: ' + u);
+    b.setName(decodeURIComponent(u.split('/').pop()).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120));
+    const df = folder_(IMAGES_FOLDER).createFile(b);
+    df.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    out.push('https://drive.google.com/file/d/' + df.getId() + '/view');
+  });
+  return { urls: out };
 }
 
 /* =========================================================== products (Admin only) */

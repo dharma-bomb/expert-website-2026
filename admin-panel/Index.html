@@ -749,7 +749,7 @@ function editProduct(orig) {
       <h3 style="margin-top:14px">More photos <span class="small muted">(shown as thumbnails on the product page)</span></h3>
       <div id="p-gal" style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0"></div>
       <label class="btn ghost" style="display:inline-block">+ Add more photos<input type="file" accept="image/*" id="p-galfile" multiple hidden></label>
-      <div class="field" style="margin-top:8px"><input id="p-galurl" placeholder="or paste an image link and press Enter"></div></div>
+      <div class="field" style="margin-top:8px"><input id="p-galurl" placeholder="or paste image links (Expert Internal links too) and press Enter"></div></div>
     <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
     <div class="fields"><div class="field"><label for="p-cat">Category</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
       <div class="field"><label for="p-sub">Subcategory <span class="small muted">(optional)</span></label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
@@ -890,7 +890,8 @@ function editProduct(orig) {
     }
     toast('Photos added — click Save product');
   };
-  $('#p-galurl').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && p.gallery.length < 12) { p.gallery.push(v); e.target.value = ''; drawGal() } } };
+  const importLinks = async (txt) => { const l = txt.split(/\s+/).filter(Boolean); return /expertinternal\.in\/img\//.test(txt) ? (await api('api_importImageUrls', l)).urls : l };
+  $('#p-galurl').onkeydown = async (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (!v) return; try { toast('Importing…'); const u = await importLinks(v); u.forEach((x) => { if (p.gallery.length < 12) p.gallery.push(x) }); e.target.value = ''; drawGal() } catch (err) { fail(err) } } };
   $('#p-img').oninput = () => { const pr = $('#p-imgprev'); pr.src = imgSrc($('#p-img').value); pr.style.visibility = $('#p-img').value ? 'visible' : 'hidden' };
   $('#p-imgfile').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
