@@ -815,7 +815,8 @@ function sendFollowUpReminders() {
   const due = {};
   readLeads_().leads.forEach(function (l) {
     if (!l.followUp || l.followUp > today || CLOSED.indexOf(l.status) >= 0) return;
-    (l.salesperson ? [l.salesperson] : admins).forEach(function (e) { (due[e] = due[e] || []).push(l); });
+    if (!l.salesperson) return;   // unassigned leads: no reminder emails
+    [l.salesperson].forEach(function (e) { (due[e] = due[e] || []).push(l); });
   });
   Object.keys(due).forEach(function (email) {
     const list = due[email].map(function (l) {
