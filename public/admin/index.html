@@ -751,7 +751,7 @@ function editProduct(orig) {
       <label class="btn ghost" style="display:inline-block">+ Add more photos<input type="file" accept="image/*" id="p-galfile" multiple hidden></label>
       <div class="field" style="margin-top:8px"><input id="p-galurl" placeholder="or paste image links (Expert Internal links too) and press Enter"></div></div>
     <div class="fields">${f('p-name', 'Product name *', p.name, 'maxlength="150"')}${f('p-sku', 'Product SKU / code *', p.sku, 'maxlength="40" placeholder="DW-001"')}</div>
-    <div class="fields"><div class="field"><label for="p-cat">Category</label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Drinkware"></div>
+    <div class="fields"><div class="field"><label for="p-cat">Category <span class="small muted">(pick one, or type a new name to create a new category)</span></label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Pick or type a new category" onfocus="this.select()"></div>
       <div class="field"><label for="p-sub">Subcategory <span class="small muted">(optional)</span></label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
     <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="subs"></datalist>
     <div class="field" style="margin:10px 0"><label for="p-sum">Short description <span class="small muted">(one line shown on product cards)</span></label><textarea id="p-sum" rows="2" maxlength="300">${esc(p.summary || '')}</textarea></div>
@@ -800,8 +800,8 @@ function editProduct(orig) {
     <datalist id="countries">${COUNTRIES.map((c) => `<option value="${c}">`).join('')}</datalist>
     ${chipsHtml('p-colours', 'Colours <span class="small muted">(pick or type, press Enter)</span>', 'Black', 'colourlist')}<datalist id="colourlist">${COLOUR_LIST.map((c) => `<option value="${c}">`).join('')}</datalist>
     ${rteHtml('p-techh', p.tech_specs_html, 'Technical specifications')}
-    <div class="sec"><h3>Additional specifications</h3><table class="tiers"><tbody id="p-specs">${drawSpecs()}</tbody></table>
-      <button class="btn ghost" type="button" id="p-addspec" style="margin-top:6px">+ Add field</button></div>
+    <div class="sec"><h3>Custom details <span class="small muted">(your own fields, shown on the product page)</span></h3><table class="tiers"><tbody id="p-specs">${drawSpecs()}</tbody></table>
+      <button class="btn ghost" type="button" id="p-addspec" style="margin-top:6px">+ Add custom detail</button></div>
     <div class="sec"><h3>Branding</h3>
       <div class="field" style="margin:10px 0"><label>Branding methods (separate with commas)</label><input id="p-brand" value="${esc(csv(p.branding_methods))}" placeholder="Laser engraving, Screen print"></div>
       ${yn('p-eco', 'Eco-friendly option', p.eco)}</div>
