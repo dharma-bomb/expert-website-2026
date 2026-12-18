@@ -4,6 +4,7 @@ import { Shell } from '../components/layout/Shell'
 import { Button, SmartImage } from '../components/ui'
 import { cleanHtml, formatINR, moqLabel, products, slugify, type PriceTier, type Product } from '../catalog/catalog'
 import { quoteList } from '../catalog/quoteList'
+import { cart, SHOPIFY_STORE } from '../catalog/cart'
 import { img } from '../content/content'
 import { site } from '../config/site'
 import { ProductCard } from './CatalogPage'
@@ -299,16 +300,16 @@ function Configurator({ p }: { p: Product }) {
           className="inline-flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-full bg-orange-dark px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#a83815] sm:flex-none">
           {added && <Check className="size-4" aria-hidden />}{added ? 'Added to quote' : 'Add to quote'}
         </button>
-        {p.shopify_variant && <a href={`https://${SHOPIFY_STORE}/cart/${p.shopify_variant}:${qty}`} target="_blank" rel="noopener"
+        {p.shopify_variant && <a href={`https://${SHOPIFY_STORE}/cart/${p.shopify_variant}:${qty}`}
           className="inline-flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-full bg-ink px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-graphite sm:flex-none">Buy now</a>}
+        {p.shopify_variant && <button type="button" onClick={() => cart.add({ variant: p.shopify_variant as string, sku: p.sku, name: p.name, qty: Math.max(1, qty), image: p.image })}
+          className="inline-flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-full border-[1.5px] border-ink px-8 py-4 font-display text-[13px] font-bold uppercase tracking-[0.12em] transition-colors hover:bg-ink hover:text-white sm:flex-none">Add to cart</button>}
         {wa && <a href={wa} target="_blank" rel="noopener" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink px-6 font-display text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-ink hover:text-white"><MessageCircle className="size-4" aria-hidden /> WhatsApp</a>}
       </div>
       <p role="status" className="text-sm">{added && <>Saved in your quote list. <a href="/quote/" className="font-semibold text-orange underline">View quote list</a> or keep browsing.</>}</p>
     </div>
   )
 }
-
-const SHOPIFY_STORE = 'qkz3hy-ai.myshopify.com'
 
 /* ---------------------------------------------------------------- share */
 function Share({ p }: { p: Product }) {

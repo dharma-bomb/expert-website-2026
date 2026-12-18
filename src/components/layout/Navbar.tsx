@@ -1,11 +1,13 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, ClipboardList, Menu, X } from 'lucide-react'
+import { ChevronDown, ClipboardList, Menu, ShoppingBag, X } from 'lucide-react'
 import { nav, site, type NavItem } from '../../config/site'
 import { Button, Logo } from '../ui'
 import { useScroll } from '../../lib/motion'
 import { currentPath, homeHref, isHome } from '../../lib/route'
 import { useQuoteList } from '../../catalog/quoteList'
+import { cart, useCart } from '../../catalog/cart'
+import { CartDrawer } from './CartDrawer'
 
 export function Navbar() {
   const [solid, setSolid] = useState(false)
@@ -13,6 +15,7 @@ export function Navbar() {
   const [active, setActive] = useState(isHome() ? '#home' : currentPath().startsWith('/products') ? '/products/' : currentPath().startsWith('/byb') ? '/byb/' : '')
   const { scrollTo, stop, start } = useScroll()
   const quoteCount = useQuoteList().length
+  const cartCount = useCart().reduce((n, i) => n + i.qty, 0)
 
   useEffect(() => {
     const ids = nav.filter((n) => n.href.startsWith('#')).map((n) => n.href.slice(1))
@@ -75,6 +78,13 @@ export function Navbar() {
             ))}
           </ul>
           <div className="flex items-center gap-2">
+            {cartCount > 0 && (
+              <button type="button" onClick={() => cart.open()} aria-label={`Cart, ${cartCount} piece${cartCount === 1 ? '' : 's'}`}
+                className="relative grid size-12 place-items-center rounded-full border border-line text-ink transition-colors hover:border-ink">
+                <ShoppingBag className="size-5" aria-hidden />
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-orange-dark px-1 text-[11px] font-bold text-white">{cartCount}</span>
+              </button>
+            )}
             <a href="/quote/" aria-label={`Quote list, ${quoteCount} item${quoteCount === 1 ? '' : 's'}`}
               className="relative grid size-12 place-items-center rounded-full border border-line text-ink transition-colors hover:border-ink">
               <ClipboardList className="size-5" aria-hidden />
@@ -87,6 +97,7 @@ export function Navbar() {
           </div>
         </nav>
       </header>
+      <CartDrawer />
       <AnimatePresence>
         {open && (
           <motion.div id="mobile-menu" className="fixed inset-0 z-40 flex flex-col bg-white px-6 pb-10 pt-28 lg:hidden"
