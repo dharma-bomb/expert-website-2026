@@ -535,7 +535,7 @@ const CAT_HEAD = ['SKU', 'Slug', 'Name', 'Category', 'Collections', 'Tag', 'Summ
   'Variant', 'Backup vendor', 'Production LT (days)', 'Customization LT (days)', 'Total fulfilment SLA (days)', 'Max logo size', 'Artwork format',
   'Standard packaging', 'Bulk packaging', 'Returnable', 'Defect replacement SLA', 'Sample available', 'Sample LT (days)', 'Tier (A/B/C)', 'Price band',
   'Last reviewed', 'Category owner',
-  'Gallery images', 'Shopify variant ID'];   // extra photos, one link per line (read by the website)
+  'Gallery images', 'Shopify variant ID', 'Sell on Shopify', 'Shopify product ID'];   // extra photos, one link per line (read by the website)
 const MASTER_KEYS = ['variant', 'backup_vendor', 'prod_lt', 'cust_lt', 'total_sla', 'max_logo', 'artwork', 'std_pack', 'bulk_pack', 'returnable', 'defect_sla', 'sample', 'sample_lt', 'tier', 'price_band', 'reviewed', 'owner'];
 const MASTER_FROM = 49;   // 0-based index of 'Variant'
 const VENDOR_FROM = 23;   // 0-based index of the first vendor column; the website script stops before it
@@ -610,6 +610,8 @@ function rowToProduct_(r) {
     stock: String(r[43] || ''), stock_qty: r[44] === '' || r[44] == null ? '' : String(r[44]),
     lead_time: String(r[45] || ''), bulk_enquiry: yes_(r[46]), customization: yes_(r[47]), branding_charges: String(r[48] || ''),
     shopify_variant: String(r[MASTER_FROM + MASTER_KEYS.length + 1] || '').trim(),
+    shopify_sell: /^(yes|true|1)$/i.test(String(r[MASTER_FROM + MASTER_KEYS.length + 2] || '')) || (String(r[MASTER_FROM + MASTER_KEYS.length + 2] || '') === '' && !!String(r[MASTER_FROM + MASTER_KEYS.length + 1] || '').trim()),
+    shopify_product: String(r[MASTER_FROM + MASTER_KEYS.length + 3] || '').trim(),
     gallery: String(r[MASTER_FROM + MASTER_KEYS.length] || '').split('\n').map(function (x) { return x.trim(); }).filter(String),
     master: (function () { const o = {}; MASTER_KEYS.forEach(function (k, i) { const v = r[MASTER_FROM + i]; o[k] = v == null ? '' : (v instanceof Date ? iso_(v).slice(0, 10) : String(v)); }); return o; })(),
   };
@@ -666,14 +668,78 @@ function api_saveProduct(p) {
   const mx = p.master || {};
   MASTER_KEYS.forEach(function (k) { row.push(clean_(mx[k], 100)); });
   row.push((p.gallery || []).map(function (u) { return clean_(u, 500); }).filter(String).slice(0, 12).join('\n'));
-  row.push(String(p.shopify_variant || '').replace(/\D/g, '').slice(0, 20));
+  // Shopify: create/update the product there when "Sell on Shopify" is ticked (never blocks saving the product)
+  let variantId = String(p.shopify_variant || '').replace(/\D/g, '').slice(0, 20), shopProduct = String(p.shopify_product || '').replace(/\D/g, '');
+  let shopWarn = '';
+  if (p.sell_shopify || shopProduct) {
+    try {
+      const r = shopifySync_({ name: name, sku: sku, html: p.description_html || p.description || p.summary, brand: p.brand, type: p.product_type, tags: p.tags, image: p.image,
+        price: sell != null ? sell : lowestTier_(tiers) }, !!p.sell_shopify, status, shopProduct);
+      if (r) { shopProduct = r.productId; if (r.variantId) variantId = r.variantId; }
+    } catch (e) { shopWarn = String(e && e.message || e); }
+  }
+  row.push(variantId, p.sell_shopify ? 'Yes' : 'No', shopProduct);
   const target = at >= 0 ? at + 2 : sh.getLastRow() + 1;
   sh.getRange(target, MASTER_FROM + 1, 1, MASTER_KEYS.length).setNumberFormat('@');
   sh.getRange(target, 1, 1, 15).setNumberFormat('@');   // keep SKU, HSN etc. as typed
   sh.getRange(target, 26).setNumberFormat('@');         // vendor phone
   sh.getRange(target, 1, 1, row.length).setValues([row]);
   sh.getRange(target, 16).setWrap(true);
-  return rowToProduct_(row);
+  const saved = rowToProduct_(row);
+  if (shopWarn) saved.shopify_warning = shopWarn;
+  return saved;
+}
+/* =========================================================== Shopify sync */
+/* Setup: Apps Script → Project settings → Script properties: SHOPIFY_STORE (e.g. qkz3hy-ai.myshopify.com), SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET. */
+function lowestTier_(tiers) {
+  const v = (tiers || []).map(function (t) { return t.unit_price_inr; }).filter(function (x) { return x != null; });
+  return v.length ? Math.min.apply(null, v) : null;
+}
+function shopifyCfg_() {
+  const p = PropertiesService.getScriptProperties();
+  const c = { store: String(p.getProperty('SHOPIFY_STORE') || '').trim(), id: String(p.getProperty('SHOPIFY_CLIENT_ID') || '').trim(), secret: String(p.getProperty('SHOPIFY_CLIENT_SECRET') || '').trim() };
+  return c.store && c.id && c.secret ? c : null;
+}
+function shopifyToken_(c) {
+  const cache = CacheService.getScriptCache(), key = 'shopify:' + c.store;
+  const hit = cache.get(key); if (hit) return hit;
+  const r = UrlFetchApp.fetch('https://' + c.store + '/admin/oauth/access_token', { method: 'post', muteHttpExceptions: true,
+    payload: { client_id: c.id, client_secret: c.secret, grant_type: 'client_credentials' } });
+  let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (_) {}
+  if (r.getResponseCode() !== 200 || !j.access_token) throw new Error('Could not log in to Shopify (' + r.getResponseCode() + '). Check the three Shopify values in Script properties.');
+  cache.put(key, j.access_token, 20000);
+  return j.access_token;
+}
+function shopifyGql_(c, query, variables) {
+  const r = UrlFetchApp.fetch('https://' + c.store + '/admin/api/2025-01/graphql.json', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'X-Shopify-Access-Token': shopifyToken_(c) }, payload: JSON.stringify({ query: query, variables: variables || {} }) });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (j.errors) throw new Error('Shopify: ' + JSON.stringify(j.errors).slice(0, 200));
+  return j.data;
+}
+/** Creates or updates one Shopify product (one variant). Returns { productId, variantId }. `sell` false = hide it (draft). */
+function shopifySync_(x, sell, status, productId) {
+  const c = shopifyCfg_();
+  if (!c) { if (sell) throw new Error('Saved here, but not sent to Shopify: the Shopify keys are not set in Script properties yet.'); return null; }
+  if (sell && (x.price == null || !(x.price > 0))) throw new Error('Saved here, but not sent to Shopify: add a Selling price or a price tier first.');
+  const live = sell && status === 'Active';
+  const input = {
+    title: x.name, descriptionHtml: String(x.html || ''), vendor: x.brand || 'Expert', productType: x.type || '',
+    status: live ? 'ACTIVE' : 'DRAFT', tags: (x.tags || []).slice(0, 20),
+    productOptions: [{ name: 'Title', values: [{ name: 'Default Title' }] }],
+    variants: [{ optionValues: [{ optionName: 'Title', name: 'Default Title' }], price: String(x.price == null ? 0 : x.price), sku: x.sku }],
+  };
+  if (productId) input.id = 'gid://shopify/Product/' + productId;
+  const d = shopifyGql_(c, 'mutation($i:ProductSetInput!){productSet(input:$i,synchronous:true){product{id variants(first:1){nodes{id}}} userErrors{message}}}', { i: input });
+  const e = d.productSet.userErrors || [];
+  if (e.length) throw new Error('Shopify: ' + e.map(function (u) { return u.message; }).join('; '));
+  const pr = d.productSet.product, pid = pr.id.split('/').pop(), vid = pr.variants.nodes[0].id.split('/').pop();
+  if (!productId && /^https?:/.test(String(x.image || '')) ) {
+    let src = String(x.image); const m = src.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+    if (m) src = 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1200';
+    try { shopifyGql_(c, 'mutation($p:ID!,$m:[CreateMediaInput!]!){productCreateMedia(productId:$p,media:$m){mediaUserErrors{message}}}', { p: pr.id, m: [{ originalSource: src, mediaContentType: 'IMAGE' }] }); } catch (_) {}
+  }
+  return { productId: pid, variantId: vid };
 }
 /** Bulk upload: saves up to 25 products per call; one product failing does not stop the others. */
 function api_importProducts(list) {

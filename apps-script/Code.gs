@@ -258,7 +258,7 @@ function catalog_() {
           summary: String(get('Summary') || ''), description: String(get('Description') || ''),
           occasions: list_(get('Occasions')), colours: list_(get('Colours')), branding_methods: list_(get('Branding methods')), specs: specs,
           hsn: String(get('HSN')).trim() || null, gst_rate: num_(get('GST %')), moq: moq, price_tiers: tiers,
-          shopify_variant: String(get('Shopify variant ID') || '').replace(/\D/g, '') || null,
+          shopify_variant: /^(no|false|0)$/i.test(String(get('Sell on Shopify') || '')) ? null : (String(get('Shopify variant ID') || '').replace(/\D/g, '') || null),
           eco: yes(get('Eco')), image: String(get('Image')).trim() || null,
           images: String(get('Gallery images') || '').split('\n').map(function (x) { return x.trim(); }).filter(String).slice(0, 12),
           featured: yes(get('Show on landing page')), featured_text: String(get('Landing page text') || '').trim() || null,
