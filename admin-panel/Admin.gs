@@ -695,6 +695,15 @@ function lowestTier_(tiers) {
   const v = (tiers || []).map(function (t) { return t.unit_price_inr; }).filter(function (x) { return x != null; });
   return v.length ? Math.min.apply(null, v) : null;
 }
+/** Run once from the editor (pick testShopify, press Run): asks for the "contact other websites" permission and checks the Shopify keys. */
+function testShopify() {
+  const c = shopifyCfg_();
+  if (!c) { Logger.log('Missing: add SHOPIFY_STORE, SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET in Project settings → Script properties.'); return; }
+  CacheService.getScriptCache().remove('shopify:' + c.store);
+  shopifyToken_(c);
+  const d = shopifyGql_(c, '{ shop { name } }');
+  Logger.log('Shopify connected: ' + d.shop.name);
+}
 function shopifyCfg_() {
   const p = PropertiesService.getScriptProperties();
   const c = { store: String(p.getProperty('SHOPIFY_STORE') || '').trim(), id: String(p.getProperty('SHOPIFY_CLIENT_ID') || '').trim(), secret: String(p.getProperty('SHOPIFY_CLIENT_SECRET') || '').trim() };
