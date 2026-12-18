@@ -9,6 +9,8 @@ export type PriceTier = { min_qty: number | null; max_qty: number | null; unit_p
 export type Product = {
   /** Extra photos after the main one (Gallery images in the admin). */
   images?: string[]
+  /** Shopify variant ID: when set, the product page shows a Buy now button. */
+  shopify_variant?: string | null
   sku: string
   slug: string
   name: string
@@ -83,7 +85,7 @@ function normalise(list: Product[]): Product[] {
     category: p.category || null, tag: p.tag || null, summary: p.summary || '', description: p.description || '',
     collections: p.collections || [], occasions: p.occasions || [], colours: p.colours || [], branding_methods: p.branding_methods || [],
     specs: p.specs || {}, price_tiers: p.price_tiers || [], hsn: p.hsn || null, gst_rate: p.gst_rate ?? null, moq: p.moq ?? null,
-    eco: p.eco === true, image: p.image || null, images: p.images || [],
+    eco: p.eco === true, image: p.image || null, images: p.images || [], shopify_variant: p.shopify_variant || null,
     featured: p.featured === true, featured_text: p.featured_text || null,
     brand: p.brand || null, product_type: p.product_type || null, subcategory: p.subcategory || null,
     description_html: cleanHtml(p.description_html), key_features: p.key_features || [], tags: p.tags || [],

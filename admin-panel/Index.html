@@ -754,6 +754,7 @@ function editProduct(orig) {
     <div class="fields"><div class="field"><label for="p-cat">Category <span class="small muted">(pick one, or type a new name to create a new category)</span></label><input id="p-cat" list="cats" value="${esc(p.category || '')}" placeholder="Pick or type a new category" onfocus="this.select()"></div>
       <div class="field"><label for="p-sub">Subcategory <span class="small muted">(optional)</span></label><input id="p-sub" list="subs" value="${esc(p.subcategory || '')}" placeholder="Water bottles"></div></div>
     <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="subs"></datalist>
+    <div class="field" style="margin:10px 0"><label for="p-shopvar">Shopify variant ID <span class="small muted">(optional: fill to show a Buy now button that pays on Shopify)</span></label><input id="p-shopvar" value="${esc(p.shopify_variant || '')}" inputmode="numeric" placeholder="e.g. 48123456789012"></div>
     <div class="field" style="margin:10px 0"><label for="p-sum">Short description <span class="small muted">(one line shown on product cards)</span></label><textarea id="p-sum" rows="2" maxlength="300">${esc(p.summary || '')}</textarea></div>
     <div class="field" style="margin:14px 0 4px"><label>Show this product on the website?</label>
       <input type="hidden" id="p-status" value="${esc(p.status)}">
@@ -929,7 +930,7 @@ function editProduct(orig) {
       featured: $('#p-feat').checked, featured_text: $('#p-ftext').value, new_arrival: $('#p-new').checked, best_seller: $('#p-best').checked,
       collections: [...d.querySelectorAll('[data-col]:checked')].map((x) => x.dataset.col),
       occasions: [...d.querySelectorAll('[data-occ]:checked')].map((x) => x.dataset.occ),
-      image: $('#p-img').value, gallery: p.gallery, colours: chips['p-colours'], specs, tech_specs_html: html('p-techh'),
+      image: $('#p-img').value, gallery: p.gallery, shopify_variant: val('p-shopvar'), colours: chips['p-colours'], specs, tech_specs_html: html('p-techh'),
       branding_methods: uncsv($('#p-brand').value), eco: $('#p-eco').checked,
       mrp: val('p-mrp'), selling_price: val('p-sell'), b2b_price: val('p-b2b'), moq: val('p-moq'), gst_rate: val('p-gst'), hsn: val('p-hsn'),
       stock: val('p-stock'), stock_qty: val('p-sqty'), lead_time: val('p-lead'), bulk_enquiry: $('#p-bulk').checked, customization: $('#p-cust').checked,
